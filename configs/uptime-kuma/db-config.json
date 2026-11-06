@@ -1,0 +1,8 @@
+{
+  "type": "mariadb",
+  "hostname": "mariadb",
+  "port": 3306,
+  "dbName": "uptime_kuma",
+  "username": "kuma_user",
+  "password": "kuma_secure_password"
+}
