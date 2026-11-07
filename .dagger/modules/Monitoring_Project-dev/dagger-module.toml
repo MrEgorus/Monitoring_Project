@@ -1,0 +1,5 @@
+name = "Monitoring_Project-dev"
+
+[entrypoint]
+  kind = "dang"
+  source = "./internal/dagger/entrypoint"

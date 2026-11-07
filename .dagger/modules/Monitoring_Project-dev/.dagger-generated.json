@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "files": {
+    "cmd/monitoring-project-dev-dispatch/main.go": "9a3bc90726de10a13a8518057e29cbc9718135802270b2e59aed229a7faa6bd6",
+    "dagger.gen.go": "957b1bd7968efab4535b061b35872e46bf393f2a2d69b7b4f73b3f7f72510eeb",
+    "internal/dagger/dagger.gen.go": "d351dea2d1419d149b03c207c24d8b4843c76d7abae3e9fff54093d035872329",
+    "internal/dagger/entrypoint/main.dang": "f704161792248da017a5237c485892d92825ada30bfabd29d4e8ded1142c3fc4",
+    "internal/dagger/monitoring-project-dev.gen.go": "72c22e91351b5785fd3c635517f976ddded76d3086cab9f6dda4699d02520e90"
+  }
+}
