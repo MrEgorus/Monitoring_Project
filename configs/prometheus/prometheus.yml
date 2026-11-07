@@ -13,17 +13,7 @@ scrape_configs:
     static_configs:
       - targets: ['cadvisor:8080']
 
-  # 3. Внутренние метрики самого Uptime Kuma
-  - job_name: 'uptime-kuma'
-    metrics_path: '/metrics'
-    scheme: 'http'
-    basic_auth:
-      username: 'admin'
-      password: '${API_KEY_PROMETHEUS}'
-    static_configs:
-      - targets: ['uptime-kuma:3001']
-
-  # 4. Мониторинг доступности самой Kuma  через Blackbox
+  # 3. Мониторинг доступности самой Kuma  через Blackbox
   - job_name: 'blackbox-kuma-ping'
     metrics_path: /probe
     params:
