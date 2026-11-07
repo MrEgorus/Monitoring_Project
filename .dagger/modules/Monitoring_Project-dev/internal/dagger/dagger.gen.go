@@ -19,8 +19,7 @@ type Container = core.Container
 type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node
-type Workspace = core.Workspace
-type WorkspaceDirectoryOpts = core.WorkspaceDirectoryOpts
+type Socket = core.Socket
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

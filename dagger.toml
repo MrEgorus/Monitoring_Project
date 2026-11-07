@@ -10,4 +10,6 @@ source = ".dagger/modules/Monitoring_Project-dev"
 
 [sdks.go.scopes.".dagger/modules/Monitoring_Project-dev"]
 is-module = true
-global-client = true
+
+[sdks.go.scopes.".dagger/modules/Monitoring_Project-dev".settings]
+globalClient = true

@@ -9,6 +9,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+// Оставь имя структуры таким, каким его создал dagger module init go
 type MonitoringProjectDev struct { // Monitoring_Project-dev (../../:0:0)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
@@ -16,7 +17,9 @@ type MonitoringProjectDev struct { // Monitoring_Project-dev (../../:0:0)
 	// field again.
 	refetchID bool
 
-	baseImageAddress *string
+	configureGrafana *string
+	deployApp        *string
+	deployMonitoring *string
 	id               *ID
 }
 
@@ -29,12 +32,32 @@ func (r *MonitoringProjectDev) WithGraphQLQuery(q *querybuilder.Selection) *Moni
 	}
 }
 
-// Image the build runs on.
-func (r *MonitoringProjectDev) BaseImageAddress(ctx context.Context) (string, error) {
-	if r.baseImageAddress != nil {
-		return *r.baseImageAddress, nil
+// MonitoringProjectDevConfigureGrafanaOpts contains options for MonitoringProjectDev.ConfigureGrafana
+type MonitoringProjectDevConfigureGrafanaOpts struct {
+	Source *Directory
+
+	// Default: "admin"
+	GrafanaPassword string
+}
+
+// ConfigureGrafana через Grafana API накатывает Data Source Prometheus и дашборд
+func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevConfigureGrafanaOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.configureGrafana != nil {
+		return *r.configureGrafana, nil
 	}
-	q := r.query.Select("baseImageAddress")
+	q := r.query.Select("configureGrafana")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+		// `grafanaPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GrafanaPassword) {
+			q = q.Arg("grafanaPassword", opts[i].GrafanaPassword)
+		}
+	}
+	q = q.Arg("socket", socket)
 
 	var response string
 
@@ -42,11 +65,56 @@ func (r *MonitoringProjectDev) BaseImageAddress(ctx context.Context) (string, er
 	return response, q.Execute(ctx)
 }
 
-// A container with the source mounted, ready to build on.
-func (r *MonitoringProjectDev) Container() *Container {
-	q := r.query.Select("container")
+// MonitoringProjectDevDeployAppOpts contains options for MonitoringProjectDev.DeployApp
+type MonitoringProjectDevDeployAppOpts struct {
+	Source *Directory
+}
 
-	return new(Container).WithGraphQLQuery(q)
+// DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности
+func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevDeployAppOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.deployApp != nil {
+		return *r.deployApp, nil
+	}
+	q := r.query.Select("deployApp")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+	}
+	q = q.Arg("socket", socket)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// MonitoringProjectDevDeployMonitoringOpts contains options for MonitoringProjectDev.DeployMonitoring
+type MonitoringProjectDevDeployMonitoringOpts struct {
+	Source *Directory
+}
+
+// DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров
+func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevDeployMonitoringOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.deployMonitoring != nil {
+		return *r.deployMonitoring, nil
+	}
+	q := r.query.Select("deployMonitoring")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+	}
+	q = q.Arg("socket", socket)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // A unique identifier for this MonitoringProjectDev.
@@ -104,23 +172,8 @@ func (r *MonitoringProjectDev) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// MonitoringProjectDevOpts contains options for Query.MonitoringProjectDev
-type MonitoringProjectDevOpts struct {
-
-	// Default: "alpine:3.21"
-	BaseImageAddress string
-}
-
-func (r *Query) MonitoringProjectDev(ws *Workspace, opts ...MonitoringProjectDevOpts) *MonitoringProjectDev { // Monitoring_Project-dev (../../:0:0)
-	assertNotNil("ws", ws)
+func (r *Query) MonitoringProjectDev() *MonitoringProjectDev { // Monitoring_Project-dev (../../:0:0)
 	q := r.query.Select("monitoringProjectDev")
-	for i := len(opts) - 1; i >= 0; i-- {
-		// `baseImageAddress` optional argument
-		if !querybuilder.IsZeroValue(opts[i].BaseImageAddress) {
-			q = q.Arg("baseImageAddress", opts[i].BaseImageAddress)
-		}
-	}
-	q = q.Arg("ws", ws)
 
 	return &MonitoringProjectDev{
 		query:     q,

@@ -16,6 +16,9 @@ import (
 	"dagger/monitoring-project-dev/internal/dagger"
 )
 
+// Deprecated: use explicit core constructors and generated module clients.
+var dag = dagger.Connect()
+
 func Tracer() trace.Tracer {
 	return otel.Tracer("dagger.io/sdk.go")
 }
@@ -45,26 +48,16 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r MonitoringProjectDev) MarshalJSON() ([]byte, error) {
-	var concrete struct {
-		BaseImageAddress string
-		Source           *dagger.Directory
-	}
-	concrete.BaseImageAddress = r.BaseImageAddress
-	concrete.Source = r.Source
+	var concrete struct{}
 	return json.Marshal(&concrete)
 }
 
 func (r *MonitoringProjectDev) UnmarshalJSON(bs []byte) error {
-	var concrete struct {
-		BaseImageAddress string
-		Source           *dagger.Directory
-	}
+	var concrete struct{}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
-	r.BaseImageAddress = concrete.BaseImageAddress
-	r.Source = concrete.Source
 	return nil
 }
 
@@ -84,34 +77,78 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "Container":
-			var parent MonitoringProjectDev
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*MonitoringProjectDev).Container(&parent), nil
 		case "":
+			return &MonitoringProjectDev{}, nil
+		case "ConfigureGrafana":
 			var parent MonitoringProjectDev
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
 				}
 			}
-			var baseImageAddress string
-			if inputArgs["baseImageAddress"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["baseImageAddress"]), &baseImageAddress)
+			var socket *core.Socket
+			if inputArgs["socket"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["socket"]), &socket)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseImageAddress", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
 				}
 			}
-			return New(ws, baseImageAddress), nil
+			var grafanaPassword string
+			if inputArgs["grafanaPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["grafanaPassword"]), &grafanaPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg grafanaPassword", err))
+				}
+			}
+			return (*MonitoringProjectDev).ConfigureGrafana(&parent, ctx, source, socket, grafanaPassword)
+		case "DeployApp":
+			var parent MonitoringProjectDev
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var socket *core.Socket
+			if inputArgs["socket"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["socket"]), &socket)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
+				}
+			}
+			return (*MonitoringProjectDev).DeployApp(&parent, ctx, source, socket)
+		case "DeployMonitoring":
+			var parent MonitoringProjectDev
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var socket *core.Socket
+			if inputArgs["socket"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["socket"]), &socket)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
+				}
+			}
+			return (*MonitoringProjectDev).DeployMonitoring(&parent, ctx, source, socket)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

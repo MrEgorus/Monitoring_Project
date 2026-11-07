@@ -22,19 +22,30 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("MonitoringProjectDev", sourceMap: sourceMap("main.go", 9, 6))
+      typeDef.withObject("MonitoringProjectDev", description: "Оставь имя структуры таким, каким его создал dagger module init go", sourceMap: sourceMap("main.go", 14, 6))
         .withFunction(
-          function("Container", typeDef.withObject("Container"))
-            .withDescription("A container with the source mounted, ready to build on.")
-            .withSourceMap(sourceMap("main.go", 31, 1))
+          function("ConfigureGrafana", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("ConfigureGrafana через Grafana API накатывает Data Source Prometheus и дашборд")
+            .withSourceMap(sourceMap("main.go", 68, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 71, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 72, 2))
+            .withArg("grafanaPassword", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"admin\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 74, 2))
         )
-        .withField("BaseImageAddress", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Image the build runs on.", sourceMap: sourceMap("main.go", 11, 2))
-        .withConstructor(
-          function("", typeDef.withObject("MonitoringProjectDev"))
-            .withSourceMap(sourceMap("main.go", 17, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 18, 2))
-            .withArg("baseImageAddress", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"alpine:3.21\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 20, 2))
+        .withFunction(
+          function("DeployApp", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности")
+            .withSourceMap(sourceMap("main.go", 26, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 29, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 30, 2))
         )
+        .withFunction(
+          function("DeployMonitoring", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров")
+            .withSourceMap(sourceMap("main.go", 47, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 50, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 51, 2))
+        )
+        .withConstructor(function("", typeDef.withObject("MonitoringProjectDev")))
     ]
   }
 
