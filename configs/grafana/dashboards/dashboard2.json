@@ -1,0 +1,229 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Инфраструктурный статус (Health Status)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "0": { "color": "red", "text": "DOWN" }, "1": { "color": "green", "text": "UP" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Uptime Kuma Health",
+      "type": "stat",
+      "targets": [{ "expr": "probe_success{job=\"blackbox-kuma-ping\"}", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisPlacement": "left",
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "showGrid": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.2 },
+              { "color": "red", "value": 0.8 }
+            ]
+          },
+          "unit": "s"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 1 },
+      "id": 2,
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "title": "Uptime Kuma Latency",
+      "type": "timeseries",
+      "targets": [{ "expr": "probe_duration_seconds{job=\"blackbox-kuma-ping\"}", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "0": { "color": "red", "text": "DOWN" }, "1": { "color": "green", "text": "UP" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "MariaDB Health",
+      "type": "stat",
+      "targets": [{ "expr": "mysql_up", "refId": "A" }]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisPlacement": "left",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "showGrid": true
+          },
+          "decimals": 0,
+          "min": 0,
+          "unit": "short"
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 1 },
+      "id": 4,
+      "options": {
+        "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "title": "MariaDB Connections",
+      "type": "timeseries",
+      "targets": [{ "expr": "mysql_global_status_threads_connected", "refId": "A" }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 7 },
+      "id": 101,
+      "title": "Ресурсы контейнеров (cAdvisor)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "axisPlacement": "left", "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "showGrid": true },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "id": 5,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+      "title": "CPU Usage per Container",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "label_replace(sum(rate(container_cpu_usage_seconds_total{id=~\"/docker/[a-f0-9]{64}\"}[2m])) by (id) * 100, \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "axisPlacement": "left", "drawStyle": "line", "fillOpacity": 15, "lineInterpolation": "smooth", "lineWidth": 2, "showGrid": true },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "id": 6,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+      "title": "RAM Usage per Container (Working Set)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "label_replace(sum(container_memory_working_set_bytes{id=~\"/docker/[a-f0-9]{64}\"}) by (id), \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "axisPlacement": "left", "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "showGrid": true },
+          "unit": "Bps"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+      "title": "Container Network Throughput (I/O)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "label_replace(sum(rate(container_network_receive_bytes_total{id=~\"/docker/[a-f0-9]{64}\"}[1m])) by (id), \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}} (rx)",
+          "refId": "A"
+        },
+        {
+          "expr": "label_replace(sum(rate(container_network_transmit_bytes_total{id=~\"/docker/[a-f0-9]{64}\"}[1m])) by (id), \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}} (tx)",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "axisPlacement": "left", "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "showGrid": true },
+          "unit": "Bps"
+        }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "id": 8,
+      "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+      "title": "Container Disk Activity (I/O)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "label_replace(sum(rate(container_fs_writes_bytes_total{id=~\"/docker/[a-f0-9]{64}\"}[1m])) by (id), \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}} (write)",
+          "refId": "A"
+        },
+        {
+          "expr": "label_replace(sum(rate(container_fs_reads_bytes_total{id=~\"/docker/[a-f0-9]{64}\"}[1m])) by (id), \"short_id\", \"$1\", \"id\", \".*/([a-f0-9]{8}).*\")",
+          "legendFormat": "container-{{short_id}} (read)",
+          "refId": "B"
+        }
+      ]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["monitoring"],
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": { "refresh_intervals": ["5s", "10s", "30s", "1m"] },
+  "timezone": "browser",
+  "title": "Uptime Kuma Monitoring",
+  "uid": "kuma-monitoring"
+}
