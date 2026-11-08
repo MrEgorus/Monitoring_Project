@@ -1,32 +1,38 @@
-.PHONY: deploy-app deploy-monitoring configure-grafana deploy-all export-dashboard
+.DEFAULT_GOAL := help
+
+.PHONY: help deploy-app deploy-monitoring configure-grafana deploy-all export-dashboard down clean
 
 SOCKET ?= /var/run/docker.sock
 HOST_DIR ?= $(PWD)
 CACHE_BUST = $(shell date +%s%N)
-GRAFANA_URL ?= http://localhost:3000
-GRAFANA_USER ?= admin
-GRAFANA_PASS ?= admin
 
-deploy-app:
+help: ## Показать эту справку
+	@echo "Использование: make [команда]\n"
+	@echo "Доступные команды:"
+	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+deploy-app: ## Запуск базы данных MariaDB и Uptime Kuma
 	dagger call deploy-app --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)"
 
-deploy-monitoring:
+deploy-monitoring: ## Запуск Prometheus, Grafana и экспортеров
 	dagger call deploy-monitoring --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)"
 
-configure-grafana:
+configure-grafana: ## Настройка Prometheus Data Source и дашборда в Grafana
 	dagger call configure-grafana --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)"
 
-deploy-all:
-	dagger call deploy-all --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)"
+deploy-all: deploy-app deploy-monitoring configure-grafana ## Полный цикл развертывания всего стека
 
-export-dashboard:
-	@echo "Выгрузка актуального дашборда из Grafana..."
-	@TMP_FILE=$$(mktemp) && \
-	curl -s -u "$(GRAFANA_USER):$(GRAFANA_PASS)" "$(GRAFANA_URL)/api/search?type=dash-db" | \
-	python3 -c "import sys, json; items = json.load(sys.stdin); print(items[0]['uid'] if items else sys.exit(1))" | \
-	xargs -I {} curl -s -f -u "$(GRAFANA_USER):$(GRAFANA_PASS)" "$(GRAFANA_URL)/api/dashboards/uid/{}" | \
-	python3 -c "import sys, json; data = json.load(sys.stdin)['dashboard']; data['id'] = None; print(json.dumps(data, indent=2))" \
-	> "$$TMP_FILE" && \
-	mv "$$TMP_FILE" configs/grafana/dashboards/dashboard.json && \
-	echo "Успешно! Дашборд зафиксирован." || \
-	(rm -f "$$TMP_FILE"; echo "Ошибка: не удалось выгрузить дашборд. Оригинальный файл сохранён.")
+down: ## Остановить и удалить все контейнеры (с сохранением данных)
+	@echo "Остановка стека мониторинга..."
+	@docker compose -f docker-compose.monitoring.yml down
+	@echo "Остановка слоя приложения..."
+	@docker compose -f docker-compose.app.yml down
+	@echo "Все контейнеры остановлены."
+
+clean: ## Полная очистка: удалить контейнеры, volumes (сброс БД) и сеть
+	@echo "Остановка и удаление контейнеров с volumes..."
+	@docker compose -f docker-compose.monitoring.yml down -v --remove-orphans
+	@docker compose -f docker-compose.app.yml down -v --remove-orphans
+	@docker network rm monitoring-net 2>/dev/null || true
+	@echo "Инфраструктура полностью очищена."
+
