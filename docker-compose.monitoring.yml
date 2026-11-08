@@ -79,6 +79,7 @@ services:
 
 networks:
   monitoring-net:
+    name: monitoring-net
     external: true
 
 volumes:
