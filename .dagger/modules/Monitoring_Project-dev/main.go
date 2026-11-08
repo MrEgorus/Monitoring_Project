@@ -209,6 +209,7 @@ func (m *MonitoringProjectDev) DeployAll(
 		return "", fmt.Errorf("шаг DeployMonitoring прерван: %w", err)
 	}
 	report.WriteString(monOut + "\n\n")
+	
 
 	// 3. Автоконфигурация Grafana через API
 	grafOut, err := m.ConfigureGrafana(ctx, source, socket, hostDir, grafanaPassword, cacheBust)
@@ -216,6 +217,9 @@ func (m *MonitoringProjectDev) DeployAll(
 		return "", fmt.Errorf("шаг ConfigureGrafana прерван: %w", err)
 	}
 	report.WriteString(grafOut + "\n")
+
+	// Пауза 15 секунд: даем Prometheus время выполнить 2 цикла сбора (scrape) для функций rate()
+	time.Sleep(15 * time.Second)
 
 	report.WriteString("Все компоненты успешно развернуты и сконфигурированы.")
 	return report.String(), nil
