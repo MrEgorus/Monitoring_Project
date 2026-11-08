@@ -106,7 +106,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg grafanaPassword", err))
 				}
 			}
-			return (*MonitoringProjectDev).ConfigureGrafana(&parent, ctx, source, socket, grafanaPassword)
+			var hostDir string
+			if inputArgs["hostDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hostDir"]), &hostDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hostDir", err))
+				}
+			}
+			return (*MonitoringProjectDev).ConfigureGrafana(&parent, ctx, source, socket, grafanaPassword, hostDir)
 		case "DeployApp":
 			var parent MonitoringProjectDev
 			err = json.Unmarshal(parentJSON, &parent)
@@ -127,7 +134,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
 				}
 			}
-			return (*MonitoringProjectDev).DeployApp(&parent, ctx, source, socket)
+			var hostDir string
+			if inputArgs["hostDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hostDir"]), &hostDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hostDir", err))
+				}
+			}
+			return (*MonitoringProjectDev).DeployApp(&parent, ctx, source, socket, hostDir)
 		case "DeployMonitoring":
 			var parent MonitoringProjectDev
 			err = json.Unmarshal(parentJSON, &parent)
@@ -148,7 +162,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
 				}
 			}
-			return (*MonitoringProjectDev).DeployMonitoring(&parent, ctx, source, socket)
+			var hostDir string
+			if inputArgs["hostDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hostDir"]), &hostDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hostDir", err))
+				}
+			}
+			return (*MonitoringProjectDev).DeployMonitoring(&parent, ctx, source, socket, hostDir)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

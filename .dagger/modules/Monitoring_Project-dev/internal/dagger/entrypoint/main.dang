@@ -22,28 +22,31 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("MonitoringProjectDev", description: "Оставь имя структуры таким, каким его создал dagger module init go", sourceMap: sourceMap("main.go", 14, 6))
+      typeDef.withObject("MonitoringProjectDev", sourceMap: sourceMap("main.go", 12, 6))
         .withFunction(
           function("ConfigureGrafana", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("ConfigureGrafana через Grafana API накатывает Data Source Prometheus и дашборд")
-            .withSourceMap(sourceMap("main.go", 68, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 71, 2))
-            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 72, 2))
-            .withArg("grafanaPassword", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"admin\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 74, 2))
+            .withSourceMap(sourceMap("main.go", 74, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 77, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 78, 2))
+            .withArg("grafanaPassword", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"admin\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 80, 2))
+            .withArg("hostDir", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"/Users/egorus/Monitoring_Project\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 82, 2))
         )
         .withFunction(
           function("DeployApp", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности")
-            .withSourceMap(sourceMap("main.go", 26, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 29, 2))
-            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 30, 2))
+            .withSourceMap(sourceMap("main.go", 27, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 30, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 31, 2))
+            .withArg("hostDir", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"/Users/egorus/Monitoring_Project\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 33, 2))
         )
         .withFunction(
           function("DeployMonitoring", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров")
-            .withSourceMap(sourceMap("main.go", 47, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 50, 2))
-            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 51, 2))
+            .withSourceMap(sourceMap("main.go", 51, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", sourceMap: sourceMap("main.go", 54, 2))
+            .withArg("socket", typeDef.withObject("Socket"), sourceMap: sourceMap("main.go", 55, 2))
+            .withArg("hostDir", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"/Users/egorus/Monitoring_Project\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 57, 2))
         )
         .withConstructor(function("", typeDef.withObject("MonitoringProjectDev")))
     ]

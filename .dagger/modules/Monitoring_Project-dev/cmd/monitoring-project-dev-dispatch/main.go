@@ -42,9 +42,9 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "monitoringProjectDev", Receiver: "MonitoringProjectDev", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "configureGrafana", Receiver: "MonitoringProjectDev", FnName: "ConfigureGrafana", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}, "grafanaPassword": {Required: false, Default: "\"admin\"", Encoding: "string"}}},
-	{Name: "deployApp", Receiver: "MonitoringProjectDev", FnName: "DeployApp", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "deployMonitoring", Receiver: "MonitoringProjectDev", FnName: "DeployMonitoring", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "configureGrafana", Receiver: "MonitoringProjectDev", FnName: "ConfigureGrafana", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}, "grafanaPassword": {Required: false, Default: "\"admin\"", Encoding: "string"}, "hostDir": {Required: false, Default: "\"/Users/egorus/Monitoring_Project\"", Encoding: "string"}}},
+	{Name: "deployApp", Receiver: "MonitoringProjectDev", FnName: "DeployApp", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}, "hostDir": {Required: false, Default: "\"/Users/egorus/Monitoring_Project\"", Encoding: "string"}}},
+	{Name: "deployMonitoring", Receiver: "MonitoringProjectDev", FnName: "DeployMonitoring", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "socket": {Required: false, Default: "", Encoding: "string"}, "hostDir": {Required: false, Default: "\"/Users/egorus/Monitoring_Project\"", Encoding: "string"}}},
 }
 
 func main() {
