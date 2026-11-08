@@ -31,7 +31,7 @@
         "y": 0
       },
       "id": 100,
-      "title": "Инфраструктурный статус (Health Status)",
+      "title": "Health Status",
       "type": "row"
     },
     {
@@ -768,7 +768,7 @@
       "type": "timeseries"
     }
   ],
-  "refresh": "5s",
+  "refresh": "1s",
   "schemaVersion": 39,
   "tags": [
     "monitoring"
@@ -782,6 +782,8 @@
   },
   "timepicker": {
     "refresh_intervals": [
+      "1s",
+      "2s",
       "5s",
       "10s",
       "30s",
