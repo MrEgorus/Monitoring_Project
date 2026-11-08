@@ -11,16 +11,17 @@ import (
 
 type MonitoringProjectDev struct{}
 
-func (m *MonitoringProjectDev) baseContainer(source *dagger.Directory, socket *dagger.Socket, hostDir string) *dagger.Container {
+func (m *MonitoringProjectDev) baseContainer(source *dagger.Directory, socket *dagger.Socket, hostDir string) (*dagger.Container, error) {
 	if hostDir == "" {
-		hostDir = "/Users/egorus/Monitoring_Project"
+		return nil, fmt.Errorf("параметр hostDir не может быть пустым. Передайте абсолютный путь к проекту через --host-dir=\"$PWD\"")
 	}
+
 	return dag.Container().
 		From("docker:27-cli").
 		WithUnixSocket("/var/run/docker.sock", socket).
 		WithMountedDirectory(hostDir, source).
 		WithWorkdir(hostDir).
-		WithEnvVariable("CACHEBUSTER", time.Now().String())
+		WithEnvVariable("CACHEBUSTER", time.Now().String()), nil
 }
 
 // DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности
@@ -29,15 +30,19 @@ func (m *MonitoringProjectDev) DeployApp(
 	// +defaultPath="/"
 	source *dagger.Directory,
 	socket *dagger.Socket,
-	// +default="/Users/egorus/Monitoring_Project"
+	// Абсолютный путь к корню проекта на хосте (передавайте $PWD)
 	hostDir string,
 ) (string, error) {
-	ctr := m.baseContainer(source, socket, hostDir).
-		WithExec([]string{
-			"sh", "-c",
-			"docker network create monitoring-net 2>/dev/null || true && " +
-				"docker compose -f docker-compose.app.yml up -d --force-recreate --wait",
-		})
+	ctr, err := m.baseContainer(source, socket, hostDir)
+	if err != nil {
+		return "", err
+	}
+
+	ctr = ctr.WithExec([]string{
+		"sh", "-c",
+		"docker network create monitoring-net 2>/dev/null || true && " +
+			"docker compose -f docker-compose.app.yml up -d --force-recreate",
+	})
 
 	out, err := ctr.Stdout(ctx)
 	if err != nil {
@@ -52,15 +57,18 @@ func (m *MonitoringProjectDev) DeployMonitoring(
 	// +defaultPath="/"
 	source *dagger.Directory,
 	socket *dagger.Socket,
-	// +default="/Users/egorus/Monitoring_Project"
 	hostDir string,
 ) (string, error) {
-	ctr := m.baseContainer(source, socket, hostDir).
-		WithExec([]string{
-			"sh", "-c",
-			"docker network create monitoring-net 2>/dev/null || true && " +
-				"docker compose -f docker-compose.monitoring.yml up -d --force-recreate",
-		})
+	ctr, err := m.baseContainer(source, socket, hostDir)
+	if err != nil {
+		return "", err
+	}
+
+	ctr = ctr.WithExec([]string{
+		"sh", "-c",
+		"docker network create monitoring-net 2>/dev/null || true && " +
+			"docker compose -f docker-compose.monitoring.yml up -d --force-recreate",
+	})
 
 	out, err := ctr.Stdout(ctx)
 	if err != nil {
@@ -75,10 +83,9 @@ func (m *MonitoringProjectDev) ConfigureGrafana(
 	// +defaultPath="/"
 	source *dagger.Directory,
 	socket *dagger.Socket,
+	hostDir string,
 	// +default="admin"
 	grafanaPassword string,
-	// +default="/Users/egorus/Monitoring_Project"
-	hostDir string,
 ) (string, error) {
 	dashboardRaw, err := source.File("configs/grafana/dashboards/dashboard.json").Contents(ctx)
 	if err != nil {
@@ -140,7 +147,12 @@ cat /tmp/dashboard.json | docker run --rm -i --network monitoring-net curlimages
 echo ""
 `
 
-	ctr := m.baseContainer(source, socket, hostDir).
+	ctr, err := m.baseContainer(source, socket, hostDir)
+	if err != nil {
+		return "", err
+	}
+
+	ctr = ctr.
 		WithNewFile("/tmp/datasource.json", datasourcePayload).
 		WithNewFile("/tmp/dashboard.json", string(payloadBytes)).
 		WithExec([]string{"sh", "-c", script})

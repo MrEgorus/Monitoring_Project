@@ -99,13 +99,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
 				}
 			}
-			var grafanaPassword string
-			if inputArgs["grafanaPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["grafanaPassword"]), &grafanaPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg grafanaPassword", err))
-				}
-			}
 			var hostDir string
 			if inputArgs["hostDir"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["hostDir"]), &hostDir)
@@ -113,7 +106,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hostDir", err))
 				}
 			}
-			return (*MonitoringProjectDev).ConfigureGrafana(&parent, ctx, source, socket, grafanaPassword, hostDir)
+			var grafanaPassword string
+			if inputArgs["grafanaPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["grafanaPassword"]), &grafanaPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg grafanaPassword", err))
+				}
+			}
+			return (*MonitoringProjectDev).ConfigureGrafana(&parent, ctx, source, socket, hostDir, grafanaPassword)
 		case "DeployApp":
 			var parent MonitoringProjectDev
 			err = json.Unmarshal(parentJSON, &parent)

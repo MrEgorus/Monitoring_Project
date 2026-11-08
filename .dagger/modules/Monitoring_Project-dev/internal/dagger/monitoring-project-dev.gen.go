@@ -37,13 +37,10 @@ type MonitoringProjectDevConfigureGrafanaOpts struct {
 
 	// Default: "admin"
 	GrafanaPassword string
-
-	// Default: "/Users/egorus/Monitoring_Project"
-	HostDir string
 }
 
 // ConfigureGrafana через Grafana API накатывает Data Source Prometheus и дашборд
-func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevConfigureGrafanaOpts) (string, error) {
+func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevConfigureGrafanaOpts) (string, error) {
 	assertNotNil("socket", socket)
 	if r.configureGrafana != nil {
 		return *r.configureGrafana, nil
@@ -58,12 +55,9 @@ func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Soc
 		if !querybuilder.IsZeroValue(opts[i].GrafanaPassword) {
 			q = q.Arg("grafanaPassword", opts[i].GrafanaPassword)
 		}
-		// `hostDir` optional argument
-		if !querybuilder.IsZeroValue(opts[i].HostDir) {
-			q = q.Arg("hostDir", opts[i].HostDir)
-		}
 	}
 	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
 
 	var response string
 
@@ -74,13 +68,10 @@ func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Soc
 // MonitoringProjectDevDeployAppOpts contains options for MonitoringProjectDev.DeployApp
 type MonitoringProjectDevDeployAppOpts struct {
 	Source *Directory
-
-	// Default: "/Users/egorus/Monitoring_Project"
-	HostDir string
 }
 
 // DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности
-func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevDeployAppOpts) (string, error) {
+func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevDeployAppOpts) (string, error) {
 	assertNotNil("socket", socket)
 	if r.deployApp != nil {
 		return *r.deployApp, nil
@@ -91,12 +82,9 @@ func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, op
 		if !querybuilder.IsZeroValue(opts[i].Source) {
 			q = q.Arg("source", opts[i].Source)
 		}
-		// `hostDir` optional argument
-		if !querybuilder.IsZeroValue(opts[i].HostDir) {
-			q = q.Arg("hostDir", opts[i].HostDir)
-		}
 	}
 	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
 
 	var response string
 
@@ -107,13 +95,10 @@ func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, op
 // MonitoringProjectDevDeployMonitoringOpts contains options for MonitoringProjectDev.DeployMonitoring
 type MonitoringProjectDevDeployMonitoringOpts struct {
 	Source *Directory
-
-	// Default: "/Users/egorus/Monitoring_Project"
-	HostDir string
 }
 
 // DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров
-func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Socket, opts ...MonitoringProjectDevDeployMonitoringOpts) (string, error) {
+func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevDeployMonitoringOpts) (string, error) {
 	assertNotNil("socket", socket)
 	if r.deployMonitoring != nil {
 		return *r.deployMonitoring, nil
@@ -124,12 +109,9 @@ func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Soc
 		if !querybuilder.IsZeroValue(opts[i].Source) {
 			q = q.Arg("source", opts[i].Source)
 		}
-		// `hostDir` optional argument
-		if !querybuilder.IsZeroValue(opts[i].HostDir) {
-			q = q.Arg("hostDir", opts[i].HostDir)
-		}
 	}
 	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
 
 	var response string
 
