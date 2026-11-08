@@ -4,7 +4,7 @@
 
 SOCKET ?= /var/run/docker.sock
 HOST_DIR ?= $(PWD)
-CACHE_BUST = $(shell date +%s%N)
+CACHE_BUST = $(shell date +%s)
 
 help: ## Показать эту справку
 	@echo "Использование: make [команда]\n"
