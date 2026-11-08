@@ -1,10 +1,10 @@
 {
   "version": 1,
   "files": {
-    "cmd/monitoring-project-dev-dispatch/main.go": "eb61c21617ad606dfe2c4a73f06795df4458dd1a5845260c9e1194e2cde38c46",
-    "dagger.gen.go": "c06edf283dc10e093c7b5d4a7c80be06824e383c9faa7a3719a2e5be49fb0200",
+    "cmd/monitoring-project-dev-dispatch/main.go": "f8071cd0f29109fda2e40933a3b3522e15c0472463f99036e000e68ef26f1024",
+    "dagger.gen.go": "fdc1639539e67045ab4ed17628e45fe2f59e6b378d63c57be83a9d4345645fe4",
     "internal/dagger/dagger.gen.go": "c769c62af1769c0ef370ba3ea04d39b5d14fc58bd2b0f042605ea2da184092d6",
-    "internal/dagger/entrypoint/main.dang": "70a7bd55d358357aeb8758ca2ac66035cb04f61d222292e4af5c84a5cdf2ab93",
-    "internal/dagger/monitoring-project-dev.gen.go": "422e2f0924cee9a03e06dc90b52263bce82335046a7ce76e1db3b6e3a8d85daf"
+    "internal/dagger/entrypoint/main.dang": "60ab1fd95abea59f8e849c44235bfd19dd551093a4866258b570f59ce787ea8c",
+    "internal/dagger/monitoring-project-dev.gen.go": "6d25fc3e62f61d10c0c776014efbc577262e105f0b2b750fe050c9d0f0490ce8"
   }
 }

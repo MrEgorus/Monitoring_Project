@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+	"strings"
 
 	"dagger/monitoring-project-dev/internal/dagger"
 )
@@ -176,4 +177,46 @@ echo ""
 	}
 
 	return fmt.Sprintf("Grafana успешно сконфигурирована:\n%s", out), nil
+}
+
+
+
+
+// DeployAll последовательно развертывает приложение, мониторинг и настраивает Grafana
+func (m *MonitoringProjectDev) DeployAll(
+	ctx context.Context,
+	// +defaultPath="/"
+	source *dagger.Directory,
+	socket *dagger.Socket,
+	hostDir string,
+	// +default="admin"
+	grafanaPassword string,
+	// +optional
+	cacheBust string,
+) (string, error) {
+	var report strings.Builder
+
+	// 1. Слой приложения (MariaDB + Uptime Kuma)
+	appOut, err := m.DeployApp(ctx, source, socket, hostDir, cacheBust)
+	if err != nil {
+		return "", fmt.Errorf("шаг DeployApp прерван: %w", err)
+	}
+	report.WriteString(appOut + "\n\n")
+
+	// 2. Стек мониторинга (Prometheus + Grafana + Exporters)
+	monOut, err := m.DeployMonitoring(ctx, source, socket, hostDir, cacheBust)
+	if err != nil {
+		return "", fmt.Errorf("шаг DeployMonitoring прерван: %w", err)
+	}
+	report.WriteString(monOut + "\n\n")
+
+	// 3. Автоконфигурация Grafana через API
+	grafOut, err := m.ConfigureGrafana(ctx, source, socket, hostDir, grafanaPassword, cacheBust)
+	if err != nil {
+		return "", fmt.Errorf("шаг ConfigureGrafana прерван: %w", err)
+	}
+	report.WriteString(grafOut + "\n")
+
+	report.WriteString("Все компоненты успешно развернуты и сконфигурированы.")
+	return report.String(), nil
 }

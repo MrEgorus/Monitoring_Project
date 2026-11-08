@@ -17,6 +17,7 @@ type MonitoringProjectDev struct { // Monitoring_Project-dev (../../:0:0)
 	refetchID bool
 
 	configureGrafana *string
+	deployAll        *string
 	deployApp        *string
 	deployMonitoring *string
 	id               *ID
@@ -48,6 +49,46 @@ func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Soc
 		return *r.configureGrafana, nil
 	}
 	q := r.query.Select("configureGrafana")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+		// `grafanaPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GrafanaPassword) {
+			q = q.Arg("grafanaPassword", opts[i].GrafanaPassword)
+		}
+		// `cacheBust` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
+			q = q.Arg("cacheBust", opts[i].CacheBust)
+		}
+	}
+	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// MonitoringProjectDevDeployAllOpts contains options for MonitoringProjectDev.DeployAll
+type MonitoringProjectDevDeployAllOpts struct {
+	Source *Directory
+
+	// Default: "admin"
+	GrafanaPassword string
+
+	CacheBust string
+}
+
+// DeployAll последовательно развертывает приложение, мониторинг и настраивает Grafana
+func (r *MonitoringProjectDev) DeployAll(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevDeployAllOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.deployAll != nil {
+		return *r.deployAll, nil
+	}
+	q := r.query.Select("deployAll")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Source) {
