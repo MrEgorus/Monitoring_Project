@@ -37,6 +37,8 @@ type MonitoringProjectDevConfigureGrafanaOpts struct {
 
 	// Default: "admin"
 	GrafanaPassword string
+
+	CacheBust string
 }
 
 // ConfigureGrafana через Grafana API накатывает Data Source Prometheus и дашборд
@@ -55,6 +57,10 @@ func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Soc
 		if !querybuilder.IsZeroValue(opts[i].GrafanaPassword) {
 			q = q.Arg("grafanaPassword", opts[i].GrafanaPassword)
 		}
+		// `cacheBust` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
+			q = q.Arg("cacheBust", opts[i].CacheBust)
+		}
 	}
 	q = q.Arg("socket", socket)
 	q = q.Arg("hostDir", hostDir)
@@ -68,6 +74,8 @@ func (r *MonitoringProjectDev) ConfigureGrafana(ctx context.Context, socket *Soc
 // MonitoringProjectDevDeployAppOpts contains options for MonitoringProjectDev.DeployApp
 type MonitoringProjectDevDeployAppOpts struct {
 	Source *Directory
+	// Метка сброса кэша
+	CacheBust string
 }
 
 // DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности
@@ -82,6 +90,10 @@ func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, ho
 		if !querybuilder.IsZeroValue(opts[i].Source) {
 			q = q.Arg("source", opts[i].Source)
 		}
+		// `cacheBust` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
+			q = q.Arg("cacheBust", opts[i].CacheBust)
+		}
 	}
 	q = q.Arg("socket", socket)
 	q = q.Arg("hostDir", hostDir)
@@ -95,6 +107,8 @@ func (r *MonitoringProjectDev) DeployApp(ctx context.Context, socket *Socket, ho
 // MonitoringProjectDevDeployMonitoringOpts contains options for MonitoringProjectDev.DeployMonitoring
 type MonitoringProjectDevDeployMonitoringOpts struct {
 	Source *Directory
+
+	CacheBust string
 }
 
 // DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров
@@ -108,6 +122,10 @@ func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Soc
 		// `source` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Source) {
 			q = q.Arg("source", opts[i].Source)
+		}
+		// `cacheBust` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
+			q = q.Arg("cacheBust", opts[i].CacheBust)
 		}
 	}
 	q = q.Arg("socket", socket)

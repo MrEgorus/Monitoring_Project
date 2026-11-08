@@ -11,17 +11,24 @@ import (
 
 type MonitoringProjectDev struct{}
 
-func (m *MonitoringProjectDev) baseContainer(source *dagger.Directory, socket *dagger.Socket, hostDir string) (*dagger.Container, error) {
+func (m *MonitoringProjectDev) baseContainer(source *dagger.Directory, socket *dagger.Socket, hostDir string, cacheBust string) (*dagger.Container, error) {
 	if hostDir == "" {
-		return nil, fmt.Errorf("параметр hostDir не может быть пустым. Передайте абсолютный путь к проекту через --host-dir=\"$PWD\"")
+		return nil, fmt.Errorf("параметр hostDir не может быть пустым. Передайте абсолютный путь через --host-dir=\"$PWD\"")
 	}
 
-	return dag.Container().
+	ctr := dag.Container().
 		From("docker:27-cli").
 		WithUnixSocket("/var/run/docker.sock", socket).
 		WithMountedDirectory(hostDir, source).
-		WithWorkdir(hostDir).
-		WithEnvVariable("CACHEBUSTER", time.Now().String()), nil
+		WithWorkdir(hostDir)
+
+	if cacheBust != "" {
+		ctr = ctr.WithEnvVariable("CACHEBUSTER", cacheBust)
+	} else {
+		ctr = ctr.WithEnvVariable("CACHEBUSTER", time.Now().String())
+	}
+
+	return ctr, nil
 }
 
 // DeployApp поднимает MariaDB и Uptime Kuma, связывает их и ждет готовности
@@ -30,10 +37,12 @@ func (m *MonitoringProjectDev) DeployApp(
 	// +defaultPath="/"
 	source *dagger.Directory,
 	socket *dagger.Socket,
-	// Абсолютный путь к корню проекта на хосте (передавайте $PWD)
 	hostDir string,
+	// Метка сброса кэша
+	// +optional
+	cacheBust string,
 ) (string, error) {
-	ctr, err := m.baseContainer(source, socket, hostDir)
+	ctr, err := m.baseContainer(source, socket, hostDir, cacheBust)
 	if err != nil {
 		return "", err
 	}
@@ -41,7 +50,7 @@ func (m *MonitoringProjectDev) DeployApp(
 	ctr = ctr.WithExec([]string{
 		"sh", "-c",
 		"docker network create monitoring-net 2>/dev/null || true && " +
-			"docker compose -f docker-compose.app.yml up -d --force-recreate",
+			"docker compose -f docker-compose.app.yml up -d --force-recreate --wait",
 	})
 
 	out, err := ctr.Stdout(ctx)
@@ -58,8 +67,10 @@ func (m *MonitoringProjectDev) DeployMonitoring(
 	source *dagger.Directory,
 	socket *dagger.Socket,
 	hostDir string,
+	// +optional
+	cacheBust string,
 ) (string, error) {
-	ctr, err := m.baseContainer(source, socket, hostDir)
+	ctr, err := m.baseContainer(source, socket, hostDir, cacheBust)
 	if err != nil {
 		return "", err
 	}
@@ -86,6 +97,8 @@ func (m *MonitoringProjectDev) ConfigureGrafana(
 	hostDir string,
 	// +default="admin"
 	grafanaPassword string,
+	// +optional
+	cacheBust string,
 ) (string, error) {
 	dashboardRaw, err := source.File("configs/grafana/dashboards/dashboard.json").Contents(ctx)
 	if err != nil {
@@ -147,7 +160,7 @@ cat /tmp/dashboard.json | docker run --rm -i --network monitoring-net curlimages
 echo ""
 `
 
-	ctr, err := m.baseContainer(source, socket, hostDir)
+	ctr, err := m.baseContainer(source, socket, hostDir, cacheBust)
 	if err != nil {
 		return "", err
 	}
