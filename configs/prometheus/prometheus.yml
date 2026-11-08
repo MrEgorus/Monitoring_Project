@@ -1,20 +1,27 @@
 global:
-  scrape_interval: 15s
-  evaluation_interval: 15s
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  scrape_timeout: 4s
 
 scrape_configs:
   # 1. Метрики СУБД (через mysqld-exporter)
   - job_name: 'mariadb'
+    scrape_interval: 1s
+    scrape_timeout: 1s
     static_configs:
       - targets: ['mysqld-exporter:9104']
 
   # 2. Метрики контейнеров и хоста (cAdvisor)
   - job_name: 'cadvisor'
+    scrape_interval: 5s
+    scrape_timeout: 4s
     static_configs:
       - targets: ['cadvisor:8080']
 
   # 3. Мониторинг доступности самой Kuma  через Blackbox
   - job_name: 'blackbox-kuma-ping'
+    scrape_interval: 2s
+    scrape_timeout: 2s
     metrics_path: /probe
     params:
       module: [http_2xx]
