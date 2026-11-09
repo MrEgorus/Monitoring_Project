@@ -203,6 +203,7 @@ func (m *MonitoringProjectDev) DeployAll(
 	}
 	report.WriteString(appOut + "\n\n")
 
+	time.Sleep(15 * time.Second)
 	// 2. Стек мониторинга (Prometheus + Grafana + Exporters)
 	monOut, err := m.DeployMonitoring(ctx, source, socket, hostDir, cacheBust)
 	if err != nil {
@@ -211,6 +212,7 @@ func (m *MonitoringProjectDev) DeployAll(
 	report.WriteString(monOut + "\n\n")
 	
 
+	time.Sleep(15 * time.Second)
 	// 3. Автоконфигурация Grafana через API
 	grafOut, err := m.ConfigureGrafana(ctx, source, socket, hostDir, grafanaPassword, cacheBust)
 	if err != nil {
@@ -218,8 +220,6 @@ func (m *MonitoringProjectDev) DeployAll(
 	}
 	report.WriteString(grafOut + "\n")
 
-	// Пауза 15 секунд: даем Prometheus время выполнить 2 цикла сбора (scrape) для функций rate()
-	time.Sleep(15 * time.Second)
 
 	report.WriteString("Все компоненты успешно развернуты и сконфигурированы.")
 	return report.String(), nil

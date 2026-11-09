@@ -101,11 +101,16 @@ Docker Engine 24.0+ или Docker Desktop 4.25+ (с поддержкой Docker 
    MARIADB_USER=kuma_user
    MARIADB_PASSWORD=kuma_secure_password
 
-   # Uptime Kuma
-   UPTIME_KUMA_PORT=3001
-
    # Monitoring & Metrics
    GF_SECURITY_ADMIN_PASSWORD=admin
+
+   #Ports
+   UPTIME_KUMA_PORT=3001
+   GRAFANA_PORT=3000
+   PROMETHEUS_PORT=9090
+   CADVISOR_PORT=8080
+   MYSQLD_EXPORTER_PORT=9104
+   BLACKBOX_EXPORTER_PORT=9115
    ```
 
 3. **Проверка прав на запуск скриптов:**
@@ -310,3 +315,5 @@ dagger call <команда> \
 - **На графиках Grafana отображается "No data" сразу после развертывания:**  
   *Причина:* Функциям скорости `rate()` и `irate()` требуется минимум 2 точки сбора для расчета производной.  
   *Решение:* Подождите 10–15 секунд после запуска; метод `deploy-all` уже содержит автоматическую задержку перед конфигурацией дашборда.
+- Не пугайтесь, первый деплой приложения может быть долгим около 5 минут.
+- Если возникает ошибка связанная с тем что порт занят,  дефолтный порт можно изменить в .env файле.
