@@ -356,7 +356,7 @@
         "y": 7
       },
       "id": 101,
-      "title": "Ресурсы контейнеров (cAdvisor)",
+      "title": "Container resources (cAdvisor)",
       "type": "row"
     },
     {
