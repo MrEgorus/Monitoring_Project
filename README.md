@@ -104,7 +104,6 @@ Docker Engine 24.0+ или Docker Desktop 4.25+ (с поддержкой Docker 
    UPTIME_KUMA_PORT=3001
 
    # Monitoring & Metrics
-   GRAFANA_ADMIN_PASSWORD=grafana_admin_secure
    GF_SECURITY_ADMIN_PASSWORD=admin
    ```
 
