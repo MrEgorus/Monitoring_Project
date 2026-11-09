@@ -56,6 +56,7 @@ Docker Engine 24.0+ или Docker Desktop 4.25+ (с поддержкой Docker 
 
 ```text
 .
+├── AI_REVIEW.md                       #Файл анализа использования AI
 ├── configs
 │   ├── blackbox
 │   │   └── blackbox.yml               # Конфигурация HTTP-проб Blackbox
@@ -73,13 +74,13 @@ Docker Engine 24.0+ или Docker Desktop 4.25+ (с поддержкой Docker 
 ├── scripts
 │   └── chaos-test.sh                  # Автоматический скрипт Chaos Testing
 ├── .dagger                            # Go SDK Dagger-модуль
+├── dagger.lock                        # Файл блокировки зависимостей
+├── dagger.toml                        # Манифест модуля
 ├── docker-compose.app.yml             # Сервисы: MariaDB + Uptime Kuma
 ├── docker-compose.monitoring.yml      # Сервисы: Prometheus, Grafana, Exporters
 ├── Makefile                           # Основной интерфейс команд управления
 └── README.md                          # Данная инструкция
-└── AI_REVIEW.md                       # Ключевой файл оценки
 ```
-
 ---
 
 ## 4. Подготовка окружения
@@ -111,7 +112,7 @@ Docker Engine 24.0+ или Docker Desktop 4.25+ (с поддержкой Docker 
    ```bash
    chmod +x scripts/chaos-test.sh
    ```
-4. Инициализация `git` репозитория (ВАЖНО! Если не будет директории `.git` команды Dagger не будут работать ): 
+4. Инициализация `git` репозитория (ВАЖНО! Если не будет инициализирован репозиторий Git и не будет  директории `.git` команды Dagger не будут работать ): 
    ``` bash
    git init
    ```
@@ -184,8 +185,6 @@ dagger call configure-grafana \
 *(Или шорткат `make configure-grafana`)*  
 Dagger ожидает доступности эндпоинта `/api/health`, создает Data Source `prometheus` и выполняет POST-запрос с содержимым `dashboard.json`.
 
-Готовый фрагмент для добавления в раздел архитектуры или описания команд запуска в `README.md`:
-
 ---
 
 ### Назначение обязательных аргументов Dagger CLI
@@ -215,7 +214,6 @@ dagger call <команда> \
 * Передает динамическое строковое значение текущего Unix-таймштампа в аргумент метода.
 *  Если входные файлы не менялись, Dagger считает результат неизменным и пропускает выполнение шагов. Чтобы Dagger не возвращал моментальный закэшированный статус, а гарантированно выполнял реальное развертывание и опрос API при каждом запуске `make`, переменная кэш-бастинга принудительно меняет хэш задачи.
 
----
 
 ---
 
