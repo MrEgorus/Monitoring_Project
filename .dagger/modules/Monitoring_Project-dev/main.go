@@ -81,8 +81,8 @@ docker compose -f docker-compose.app.yml up \
 docker cp /tmp/galera-bootstrap.once \
   mariadb-node1:/run/galera-bootstrap.once
 
-docker compose -f docker-compose.app.yml start \
-  --wait --wait-timeout 300 mariadb-node1
+docker compose -f docker-compose.app.yml up \
+  -d --no-deps --no-recreate --wait --wait-timeout 300 mariadb-node1
 
 docker exec mariadb-node1 mariadb \
   --defaults-extra-file=/var/lib/mysql/.my-healthcheck.cnf \
