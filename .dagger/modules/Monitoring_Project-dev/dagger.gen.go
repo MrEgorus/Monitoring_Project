@@ -79,6 +79,41 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &MonitoringProjectDev{}, nil
+		case "BootstrapGalera":
+			var parent MonitoringProjectDev
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var socket *core.Socket
+			if inputArgs["socket"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["socket"]), &socket)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg socket", err))
+				}
+			}
+			var hostDir string
+			if inputArgs["hostDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hostDir"]), &hostDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hostDir", err))
+				}
+			}
+			var cacheBust string
+			if inputArgs["cacheBust"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cacheBust"]), &cacheBust)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cacheBust", err))
+				}
+			}
+			return (*MonitoringProjectDev).BootstrapGalera(&parent, ctx, source, socket, hostDir, cacheBust)
 		case "ConfigureGrafana":
 			var parent MonitoringProjectDev
 			err = json.Unmarshal(parentJSON, &parent)
