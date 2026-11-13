@@ -11,7 +11,8 @@ x-galera-node: &galera-node
   healthcheck:
     test:
       - CMD
-      - healthcheck.sh
+      - healthcheck.sh 
+      - --defaults-extra-file=/etc/galera-healthcheck.cnf
       - --connect
       - --innodb_initialized
       - --galera_online
@@ -35,6 +36,7 @@ services:
       - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
       - ./configs/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+      - ./configs/mariadb/galera-healthcheck.cnf:/etc/galera-healthcheck.cnf:ro
 
   mariadb-node2:
     <<: *galera-node
@@ -46,6 +48,7 @@ services:
       - mariadb_node2_data:/var/lib/mysql
       - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
       - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+      - ./configs/mariadb/galera-healthcheck.cnf:/etc/galera-healthcheck.cnf:ro
     depends_on:
       mariadb-node1:
         condition: service_healthy
@@ -60,6 +63,7 @@ services:
       - mariadb_node3_data:/var/lib/mysql
       - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
       - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+      - ./configs/mariadb/galera-healthcheck.cnf:/etc/galera-healthcheck.cnf:ro
     depends_on:
       mariadb-node1:
         condition: service_healthy

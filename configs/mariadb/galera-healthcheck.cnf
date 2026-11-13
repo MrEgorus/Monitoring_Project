@@ -1,0 +1,3 @@
+[client]
+user=galera_healthcheck
+password=galera_secure_password
