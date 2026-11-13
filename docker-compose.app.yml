@@ -1,6 +1,72 @@
 name: app
 
+x-galera-node: &galera-node
+  image: mariadb:11.4
+  restart: unless-stopped
+  stop_grace_period: 60s
+  environment:
+    MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD}
+  networks:
+    - monitoring-net
+  healthcheck:
+    test:
+      - CMD
+      - healthcheck.sh
+      - --connect
+      - --innodb_initialized
+      - --galera_online
+      - --galera_ready
+    interval: 5s
+    timeout: 5s
+    retries: 60
+    start_period: 30s
+
+  entrypoint: ["/bin/sh", "/usr/local/bin/galera-entrypoint.sh"]
+
 services:
+  mariadb-node1:
+    <<: *galera-node
+    container_name: mariadb-node1
+    command:
+      - --wsrep-node-name=mariadb-node1
+      - --wsrep-node-address=mariadb-node1
+    volumes:
+      - mariadb_node1_data:/var/lib/mysql
+      - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - ./configs/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+
+  mariadb-node2:
+    <<: *galera-node
+    container_name: mariadb-node2
+    command:
+      - --wsrep-node-name=mariadb-node2
+      - --wsrep-node-address=mariadb-node2
+    volumes:
+      - mariadb_node2_data:/var/lib/mysql
+      - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+    depends_on:
+      mariadb-node1:
+        condition: service_healthy
+
+  mariadb-node3:
+    <<: *galera-node
+    container_name: mariadb-node3
+    command:
+      - --wsrep-node-name=mariadb-node3
+      - --wsrep-node-address=mariadb-node3
+    volumes:
+      - mariadb_node3_data:/var/lib/mysql
+      - ./configs/mariadb/galera.cnf:/etc/mysql/conf.d/galera.cnf:ro
+      - ./scripts/galera-entrypoint.sh:/usr/local/bin/galera-entrypoint.sh:ro
+    depends_on:
+      mariadb-node1:
+        condition: service_healthy
+
+
+
+
   mariadb:
     image: mariadb:11.4
     container_name: mariadb
@@ -38,10 +104,16 @@ services:
         condition: service_healthy
     networks:
       - monitoring-net
+      
+
+  
 
 volumes:
   mariadb_data:
   kuma_data:
+  mariadb_node1_data:
+  mariadb_node2_data:
+  mariadb_node3_data:
 
 networks:
   monitoring-net:
