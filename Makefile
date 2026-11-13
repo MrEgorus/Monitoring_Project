@@ -20,7 +20,9 @@ deploy-monitoring: ## Запуск Prometheus, Grafana и экспортеров
 configure-grafana: ## Настройка Prometheus Data Source и дашборда в Grafana
 	dagger call configure-grafana --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)"
 
-deploy-all: deploy-app deploy-monitoring configure-grafana ## Полный цикл развертывания всего стека
+#deploy-all: deploy-app deploy-monitoring configure-grafana ## Полный цикл развертывания всего стека
+deploy-all: 
+	dagger call deploy-all --socket=$(SOCKET) --host-dir="$(HOST_DIR)" --cache-bust="$(CACHE_BUST)" 
 
 down: ## Остановить и удалить все контейнеры (с сохранением данных)
 	@echo "Остановка стека мониторинга..."
