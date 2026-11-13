@@ -1,0 +1,11 @@
+[mariadb]
+bind_address=0.0.0.0
+default_storage_engine=InnoDB
+binlog_format=ROW
+innodb_autoinc_lock_mode=2
+
+wsrep_on=ON
+wsrep_provider=/usr/lib/galera/libgalera_smm.so
+wsrep_cluster_name=monitoring-galera
+wsrep_cluster_address=gcomm://mariadb-node1,mariadb-node2,mariadb-node3
+wsrep_sst_method=rsync
