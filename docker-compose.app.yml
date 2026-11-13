@@ -125,7 +125,7 @@ services:
       - kuma_data:/app/data
       - ./configs/uptime-kuma/db-config.json:/app/data/db-config.json:ro
     depends_on:
-      mariadb:
+      haproxy:
         condition: service_healthy
     networks:
       - monitoring-net

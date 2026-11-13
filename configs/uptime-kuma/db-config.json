@@ -1,6 +1,6 @@
 {
   "type": "mariadb",
-  "hostname": "mariadb",
+  "hostname": "haproxy",
   "port": 3306,
   "dbName": "uptime_kuma",
   "username": "kuma_user",
