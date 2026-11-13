@@ -68,8 +68,29 @@ services:
       mariadb-node1:
         condition: service_healthy
 
-
-
+  haproxy:
+    build:
+      context: ./configs/haproxy
+    image: monitoring-haproxy:local
+    container_name: haproxy
+    restart: unless-stopped
+    volumes:
+      - ./configs/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./configs/mariadb/galera-healthcheck.cnf:/etc/galera-healthcheck.cnf:ro
+    networks:
+      - monitoring-net
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/check-galera.sh
+        - NOT_USED
+        - NOT_USED
+        - 127.0.0.1
+        - "3306"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
 
   mariadb:
     image: mariadb:11.4
