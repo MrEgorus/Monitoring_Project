@@ -16,7 +16,6 @@ type MonitoringProjectDev struct { // Monitoring_Project-dev (../../:0:0)
 	// field again.
 	refetchID bool
 
-	bootstrapGalera  *string
 	configureGrafana *string
 	deployAll        *string
 	deployApp        *string
@@ -31,38 +30,6 @@ func (r *MonitoringProjectDev) WithGraphQLQuery(q *querybuilder.Selection) *Moni
 		// must be reevaluated.
 		refetchID: true,
 	}
-}
-
-// MonitoringProjectDevBootstrapGaleraOpts contains options for MonitoringProjectDev.BootstrapGalera
-type MonitoringProjectDevBootstrapGaleraOpts struct {
-	Source *Directory
-
-	CacheBust string
-}
-
-func (r *MonitoringProjectDev) BootstrapGalera(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevBootstrapGaleraOpts) (string, error) {
-	assertNotNil("socket", socket)
-	if r.bootstrapGalera != nil {
-		return *r.bootstrapGalera, nil
-	}
-	q := r.query.Select("bootstrapGalera")
-	for i := len(opts) - 1; i >= 0; i-- {
-		// `source` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Source) {
-			q = q.Arg("source", opts[i].Source)
-		}
-		// `cacheBust` optional argument
-		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
-			q = q.Arg("cacheBust", opts[i].CacheBust)
-		}
-	}
-	q = q.Arg("socket", socket)
-	q = q.Arg("hostDir", hostDir)
-
-	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
 }
 
 // MonitoringProjectDevConfigureGrafanaOpts contains options for MonitoringProjectDev.ConfigureGrafana
