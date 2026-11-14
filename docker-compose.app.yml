@@ -92,26 +92,6 @@ services:
       retries: 12
       start_period: 15s
 
-  mariadb:
-    image: mariadb:11.4
-    container_name: mariadb
-    restart: unless-stopped
-    environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD} 
-      MARIADB_DATABASE: ${MARIADB_DATABASE} 
-      MARIADB_USER: ${MARIADB_USER} 
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD} 
-    volumes:
-      - mariadb_data:/var/lib/mysql
-      - ./configs/mariadb/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    networks:
-      - monitoring-net
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
 
   uptime-kuma:
     image: louislam/uptime-kuma:2.5.9
@@ -134,7 +114,6 @@ services:
   
 
 volumes:
-  mariadb_data:
   kuma_data:
   mariadb_node1_data:
   mariadb_node2_data:
