@@ -165,11 +165,43 @@ for node in $nodes; do
   fi
 done
 
-printf 'Seed: %s\n' "${seed:-не найден}"
 if [ -z "$seed" ]; then
-  printf 'Деплой остановлен: готовая Primary-нода не найдена.\n' >&2
-  exit 1
+  for node in $nodes; do
+    if docker container inspect "$node" >/dev/null 2>&1; then
+      printf 'Primary не найдена, но контейнер %s существует. Требуется восстановление или явный сброс.\n' "$node" >&2
+      exit 1
+    fi
+  done
+
+  for node in $nodes; do
+    if ! docker compose -f docker-compose.app.yml run \
+      --rm --no-deps -T --entrypoint sh "$node" -ec \
+      'first_entry=$(find /var/lib/mysql -mindepth 1 -maxdepth 1 -print -quit); test -z "$first_entry"'; then
+      printf 'Bootstrap запрещён: пустой datadir %s не подтверждён.\n' "$node" >&2
+      exit 1
+    fi
+  done
+
+  printf 'Первый запуск: bootstrap mariadb-node1...\n'
+
+  docker compose -f docker-compose.app.yml up \
+    --no-start --no-deps --no-recreate mariadb-node1
+
+  marker=$(mktemp)
+  docker cp "$marker" mariadb-node1:/run/galera-bootstrap.once
+  rm "$marker"
+
+  docker compose -f docker-compose.app.yml up \
+    -d --no-deps --no-recreate --wait --wait-timeout 300 mariadb-node1
+
+  seed=mariadb-node1
+  if ! galera_ready "$seed"; then
+    printf 'Bootstrap завершился без готовой Primary-ноды.\n' >&2
+    exit 1
+  fi
 fi
+
+printf 'Seed: %s\n' "$seed"
 
 wait_ready() {
   deadline=$(( $(date +%s) + 300 ))
@@ -183,6 +215,35 @@ wait_ready() {
   done
 }
 
+cluster_ready() {
+  for member in $nodes; do
+    galera_ready "$member" || return 1
+
+    size=$(timeout 10 docker exec "$member" mariadb \
+      --defaults-extra-file=/etc/galera-healthcheck.cnf \
+      --batch --skip-column-names \
+      --execute="
+        SELECT VARIABLE_VALUE
+        FROM information_schema.GLOBAL_STATUS
+        WHERE VARIABLE_NAME = 'WSREP_CLUSTER_SIZE';
+      " 2>/dev/null) || return 1
+
+    [ "$size" = 3 ] || return 1
+  done
+}
+
+wait_cluster() {
+  deadline=$(( $(date +%s) + 300 ))
+
+  until cluster_ready; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      printf 'Не дождались трёх готовых нод Galera.\n' >&2
+      return 1
+    fi
+    sleep 2
+  done
+}
+
 for node in $nodes; do
   if [ "$node" = "$seed" ]; then
     continue
@@ -190,13 +251,41 @@ for node in $nodes; do
 
   wait_ready "$seed"
 
-  printf 'Запуск ноды: %s\n' "$node"
+  printf 'Подключение ноды: %s\n' "$node"
   docker compose -f docker-compose.app.yml up \
-    -d --no-deps --wait --wait-timeout 300 "$node"
+    -d --no-deps --no-recreate --wait --wait-timeout 300 "$node"
 
   wait_ready "$node"
   wait_ready "$seed"
 done
+
+wait_cluster
+
+for node in $nodes; do
+  if [ "$node" = "$seed" ]; then
+    continue
+  fi
+
+  printf 'Обновление ноды: %s\n' "$node"
+  docker compose -f docker-compose.app.yml up \
+    -d --no-deps --wait --wait-timeout 300 "$node"
+
+  wait_cluster
+done
+
+printf 'Обновление seed: %s\n' "$seed"
+docker compose -f docker-compose.app.yml up \
+  -d --no-deps --wait --wait-timeout 300 "$seed"
+
+wait_cluster
+printf 'Galera готова: три ноды Primary / Synced.\n'
+printf 'Запуск HAProxy...\n'
+docker compose -f docker-compose.app.yml up \
+  -d --no-deps --wait --wait-timeout 120 haproxy
+
+printf 'Запуск Uptime Kuma...\n'
+docker compose -f docker-compose.app.yml up \
+  -d --no-deps --wait --wait-timeout 300 uptime-kuma
 `
 
 	ctr = ctr.WithExec([]string{"sh", "-c", script})
@@ -205,7 +294,7 @@ done
 	if err != nil {
 		return "", fmt.Errorf("ошибка при развертывании приложения: %w", err)
 	}
-	return fmt.Sprintf("Проверка и подключение нод Galera завершены:\n%s", out), nil
+	return fmt.Sprintf("Слой приложения (Galera + HAProxy + Uptime Kuma) готов:\n%s", out), nil
 }
 
 // DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров
