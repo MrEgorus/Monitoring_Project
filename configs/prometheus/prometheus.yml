@@ -6,10 +6,16 @@ global:
 scrape_configs:
   # 1. Метрики СУБД (через mysqld-exporter)
   - job_name: 'mariadb'
-    scrape_interval: 1s
-    scrape_timeout: 1s
     static_configs:
-      - targets: ['mysqld-exporter:9104']
+      - targets: ['mysqld-exporter-node1:9104']
+        labels:
+          instance: mariadb-node1
+      - targets: ['mysqld-exporter-node2:9104']
+        labels:
+          instance: mariadb-node2
+      - targets: ['mysqld-exporter-node3:9104']
+        labels:
+          instance: mariadb-node3
 
   # 2. Метрики контейнеров и хоста (cAdvisor)
   - job_name: 'cadvisor'

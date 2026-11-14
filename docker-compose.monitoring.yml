@@ -51,16 +51,36 @@ services:
     networks:
       - monitoring-net
 
-  mysqld-exporter:
+  mysqld-exporter-node1:
     image: prom/mysqld-exporter:v0.15.1
-    container_name: mysqld-exporter
-    restart: unless-stopped 
+    container_name: mysqld-exporter-node1
+    restart: unless-stopped
     command:
       - "--config.my-cnf=/etc/.my.cnf"
     volumes:
-      - ./configs/mysqld-exporter/.my.cnf:/etc/.my.cnf:ro
-    ports:
-      - "${MYSQLD_EXPORTER_PORT:-9104}:9104"
+      - ./configs/mysqld-exporter/node1.cnf:/etc/.my.cnf:ro
+    networks:
+      - monitoring-net
+
+  mysqld-exporter-node2:
+    image: prom/mysqld-exporter:v0.15.1
+    container_name: mysqld-exporter-node2
+    restart: unless-stopped
+    command:
+      - "--config.my-cnf=/etc/.my.cnf"
+    volumes:
+      - ./configs/mysqld-exporter/node2.cnf:/etc/.my.cnf:ro
+    networks:
+      - monitoring-net
+
+  mysqld-exporter-node3:
+    image: prom/mysqld-exporter:v0.15.1
+    container_name: mysqld-exporter-node3
+    restart: unless-stopped
+    command:
+      - "--config.my-cnf=/etc/.my.cnf"
+    volumes:
+      - ./configs/mysqld-exporter/node3.cnf:/etc/.my.cnf:ro
     networks:
       - monitoring-net
 
