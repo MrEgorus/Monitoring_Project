@@ -118,17 +118,94 @@ func (m *MonitoringProjectDev) DeployApp(
 		return "", err
 	}
 
-	ctr = ctr.WithExec([]string{
-		"sh", "-c",
-		"docker network create monitoring-net 2>/dev/null || true && " +
-			"docker compose -f docker-compose.app.yml up -d --force-recreate --wait",
-	})
+	script := `
+set -eu
+
+nodes="mariadb-node1 mariadb-node2 mariadb-node3"
+
+docker info >/dev/null
+
+lock_id=$(docker create \
+  --name monitoring-galera-deploy-lock \
+  --entrypoint /bin/true docker:27-cli)
+trap 'docker rm "$lock_id" >/dev/null' EXIT
+
+docker network inspect monitoring-net >/dev/null 2>&1 ||
+  docker network create monitoring-net
+
+docker compose -f docker-compose.app.yml config --quiet
+
+galera_ready() {
+  result=$(timeout 10 docker exec "$1" mariadb \
+    --defaults-extra-file=/etc/galera-healthcheck.cnf \
+    --batch --skip-column-names \
+    --execute="
+      SELECT COUNT(*) = 3
+      FROM information_schema.GLOBAL_STATUS
+      WHERE
+        (VARIABLE_NAME = 'WSREP_CLUSTER_STATUS' AND VARIABLE_VALUE = 'Primary')
+        OR (VARIABLE_NAME = 'WSREP_LOCAL_STATE_COMMENT' AND VARIABLE_VALUE = 'Synced')
+        OR (VARIABLE_NAME = 'WSREP_READY' AND VARIABLE_VALUE = 'ON');
+    " 2>/dev/null) || return 1
+  [ "$result" = 1 ]
+}
+
+for node in $nodes; do
+  if [ "$(docker container inspect --format '{{.State.Paused}}' "$node" 2>/dev/null)" = true ]; then
+    printf 'Деплой остановлен: %s на паузе, сначала docker unpause %s.\n' "$node" "$node" >&2
+    exit 1
+  fi
+done
+
+seed=
+for node in $nodes; do
+  if galera_ready "$node"; then
+    seed=$node
+    break
+  fi
+done
+
+printf 'Seed: %s\n' "${seed:-не найден}"
+if [ -z "$seed" ]; then
+  printf 'Деплой остановлен: готовая Primary-нода не найдена.\n' >&2
+  exit 1
+fi
+
+wait_ready() {
+  deadline=$(( $(date +%s) + 300 ))
+
+  until galera_ready "$1"; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      printf 'Не дождались готовности %s.\n' "$1" >&2
+      return 1
+    fi
+    sleep 2
+  done
+}
+
+for node in $nodes; do
+  if [ "$node" = "$seed" ]; then
+    continue
+  fi
+
+  wait_ready "$seed"
+
+  printf 'Запуск ноды: %s\n' "$node"
+  docker compose -f docker-compose.app.yml up \
+    -d --no-deps --wait --wait-timeout 300 "$node"
+
+  wait_ready "$node"
+  wait_ready "$seed"
+done
+`
+
+	ctr = ctr.WithExec([]string{"sh", "-c", script})
 
 	out, err := ctr.Stdout(ctx)
 	if err != nil {
 		return "", fmt.Errorf("ошибка при развертывании приложения: %w", err)
 	}
-	return fmt.Sprintf("Слой приложения (MariaDB + Uptime Kuma) успешно запущен:\n%s", out), nil
+	return fmt.Sprintf("Проверка и подключение нод Galera завершены:\n%s", out), nil
 }
 
 // DeployMonitoring поднимает стек Prometheus, Grafana и экспортеров
