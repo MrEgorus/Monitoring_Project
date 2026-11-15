@@ -430,7 +430,7 @@ func (m *MonitoringProjectDev) DeployAll(
 	}
 	report.WriteString(appOut + "\n\n")
 
-	time.Sleep(15 * time.Second)
+	time.Sleep(10 * time.Second)
 	// 2. Стек мониторинга (Prometheus + Grafana + Exporters)
 	monOut, err := m.DeployMonitoring(ctx, source, socket, hostDir, cacheBust)
 	if err != nil {
@@ -438,13 +438,72 @@ func (m *MonitoringProjectDev) DeployAll(
 	}
 	report.WriteString(monOut + "\n\n")
 
-	time.Sleep(15 * time.Second)
+	time.Sleep(10 * time.Second)
 	// 3. Автоконфигурация Grafana через API
 	grafOut, err := m.ConfigureGrafana(ctx, source, socket, hostDir, grafanaPassword, cacheBust)
 	if err != nil {
 		return "", fmt.Errorf("шаг ConfigureGrafana прерван: %w", err)
 	}
 	report.WriteString(grafOut + "\n")
+
+	// 4. Финальная валидация статуса всех систем (бонус ТЗ)
+	validateScript := `
+set -eu
+apk add --no-cache jq >/dev/null 2>&1
+
+CURL="docker run --rm --network monitoring-net curlimages/curl:latest"
+fail=0
+
+echo "Валидация: цели Prometheus..."
+targets=$($CURL -sf http://prometheus:9090/api/v1/targets)
+total=$(printf '%s' "$targets" | jq '.data.activeTargets | length')
+up=$(printf '%s' "$targets" | jq '[.data.activeTargets[] | select(.health=="up")] | length')
+printf 'Prometheus: %s/%s целей up\n' "$up" "$total"
+if [ "$total" -eq 0 ] || [ "$up" != "$total" ]; then
+  echo "FAIL: не все цели Prometheus up" >&2; fail=1
+fi
+
+echo "Валидация: Uptime Kuma..."
+code=$($CURL -s -o /dev/null -w '%{http_code}' http://uptime-kuma:3001)
+case "$code" in
+  200|302) printf 'Kuma HTTP: %s OK\n' "$code" ;;
+  *) echo "FAIL: Kuma HTTP %s\n" "$code" >&2; fail=1 ;;
+esac
+
+echo "Валидация: Grafana..."
+gh=$($CURL -sf http://grafana:3000/api/health)
+db=$(printf '%s' "$gh" | jq -r '.database')
+if [ "$db" = ok ]; then
+  echo "Grafana database: ok"
+else
+  echo "FAIL: Grafana database=$db" >&2; fail=1
+fi
+
+GF_PASS=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' grafana 2>/dev/null | grep '^GF_SECURITY_ADMIN_PASSWORD=' | cut -d= -f2-)
+GF_PASS=${GF_PASS:-` + grafanaPassword + `}
+if $CURL -sf -u "admin:${GF_PASS}" http://grafana:3000/api/dashboards/uid/kuma-monitoring >/dev/null; then
+  echo "Дашборд kuma-monitoring: на месте"
+else
+  echo "FAIL: дашборд kuma-monitoring не найден" >&2; fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "Валидация провалена." >&2
+  exit 1
+fi
+echo "Валидация пройдена: все системы в норме."
+`
+
+	valCtr, err := m.baseContainer(source, socket, hostDir, cacheBust)
+	if err != nil {
+		return "", err
+	}
+	valCtr = valCtr.WithExec([]string{"sh", "-c", validateScript})
+	valOut, err := valCtr.Stdout(ctx)
+	if err != nil {
+		return "", fmt.Errorf("финальная валидация систем провалена: %w", err)
+	}
+	report.WriteString("Финальная валидация:\n" + valOut + "\n")
 
 	report.WriteString("Все компоненты успешно развернуты и сконфигурированы.")
 	return report.String(), nil
