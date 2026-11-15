@@ -95,39 +95,103 @@ for node in $nodes; do
   fi
 done
 
-if [ -z "$seed" ]; then
-  for node in $nodes; do
-    if docker container inspect "$node" >/dev/null 2>&1; then
-      printf 'Primary не найдена, но контейнер %s существует. Требуется восстановление или явный сброс.\n' "$node" >&2
-      exit 1
-    fi
-  done
 
+
+if [ -z "$seed" ]; then
+  has_data=0
   for node in $nodes; do
     if ! docker compose -f docker-compose.app.yml run \
       --rm --no-deps -T --entrypoint sh "$node" -ec \
       'first_entry=$(find /var/lib/mysql -mindepth 1 -maxdepth 1 -print -quit); test -z "$first_entry"'; then
-      printf 'Bootstrap запрещён: пустой datadir %s не подтверждён.\n' "$node" >&2
-      exit 1
+      has_data=1
     fi
   done
 
-  printf 'Первый запуск: bootstrap mariadb-node1...\n'
+  if [ "$has_data" = 0 ]; then
+    printf 'Первый запуск: bootstrap mariadb-node1...\n'
 
-  docker compose -f docker-compose.app.yml up \
-    --no-start --no-deps --no-recreate mariadb-node1
+    docker compose -f docker-compose.app.yml up \
+      --no-start --no-deps --no-recreate mariadb-node1
 
-  marker=$(mktemp)
-  docker cp "$marker" mariadb-node1:/run/galera-bootstrap.once
-  rm "$marker"
+    marker=$(mktemp)
+    docker cp "$marker" mariadb-node1:/run/galera-bootstrap.once
+    rm "$marker"
 
-  docker compose -f docker-compose.app.yml up \
-    -d --no-deps --no-recreate --wait --wait-timeout 300 mariadb-node1
+    docker compose -f docker-compose.app.yml up \
+      -d --no-deps --no-recreate --wait --wait-timeout 300 mariadb-node1
 
-  seed=mariadb-node1
-  if ! galera_ready "$seed"; then
-    printf 'Bootstrap завершился без готовой Primary-ноды.\n' >&2
-    exit 1
+    seed=mariadb-node1
+    if ! galera_ready "$seed"; then
+      printf 'Bootstrap завершился без готовой Primary-ноды.\n' >&2
+      exit 1
+    fi
+  else
+    printf 'Primary не найдена, данные существуют. Восстановление кластера...\n'
+
+    docker compose -f docker-compose.app.yml stop \
+      mariadb-node1 mariadb-node2 mariadb-node3 || true
+
+    best_node=
+    best_seq=-1
+    best_uuid=
+
+    for node in $nodes; do
+      out=$(timeout 120 docker compose -f docker-compose.app.yml run \
+        --rm --no-deps -T --entrypoint sh "$node" -ec \
+        'gosu mysql mariadbd --wsrep-recover 2>&1') || {
+          printf 'wsrep-recover не удался на %s.\n' "$node" >&2
+          exit 1
+        }
+
+      pos=$(printf '%s\n' "$out" |
+        sed -n 's/.*Recovered position: \([0-9a-fA-F-]*\):\([0-9-]*\).*/\1 \2/p' |
+        tail -n 1)
+      uuid=$(printf '%s' "$pos" | cut -d' ' -f1)
+      seq=$(printf '%s' "$pos" | cut -d' ' -f2)
+
+      if [ -z "$uuid" ] || [ -z "$seq" ]; then
+        printf 'Не удалось определить восстановленную позицию %s.\n' "$node" >&2
+        exit 1
+      fi
+
+      if [ -n "$best_uuid" ] && [ "$uuid" != "$best_uuid" ]; then
+        printf 'UUID нод различаются: восстановление запрещено.\n' >&2
+        exit 1
+      fi
+      best_uuid=$uuid
+
+      if [ "$seq" -gt "$best_seq" ]; then
+        best_seq=$seq
+        best_node=$node
+      fi
+    done
+
+    if [ -z "$best_node" ] || [ "$best_seq" -lt 0 ]; then
+      printf 'Не удалось выбрать ноду для восстановления.\n' >&2
+      exit 1
+    fi
+
+    printf 'Восстановление из %s (seqno %s).\n' "$best_node" "$best_seq"
+
+    docker compose -f docker-compose.app.yml run \
+      --rm --no-deps  -T --entrypoint sh "$best_node" -ec \
+      'gosu mysql sed -i "s/^safe_to_bootstrap: 0/safe_to_bootstrap: 1/" /var/lib/mysql/grastate.dat'
+
+    docker compose -f docker-compose.app.yml up \
+      --no-start --no-deps --no-recreate "$best_node"
+
+    marker=$(mktemp)
+    docker cp "$marker" "$best_node:/run/galera-bootstrap.once"
+    rm "$marker"
+
+    docker compose -f docker-compose.app.yml up \
+      -d --no-deps --no-recreate --wait --wait-timeout 300 "$best_node"
+
+    seed=$best_node
+    if ! galera_ready "$seed"; then
+      printf 'Восстановление завершилось без готовой Primary-ноды.\n' >&2
+      exit 1
+    fi
   fi
 fi
 
