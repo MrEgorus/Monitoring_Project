@@ -1,3 +1,5 @@
 .DS_Store
 .env
 .node_exporter.pid
+agent.md
+AI_REVIEW.md
