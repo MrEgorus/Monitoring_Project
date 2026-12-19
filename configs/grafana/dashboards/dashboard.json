@@ -748,16 +748,32 @@
     },
     {
       "datasource": {
+        "default": true,
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "description": "Композит по ноде: mysqld up × wsrep_ready × Synced × Primary. SYNCED — нода полноценно в кластере; PROBLEM — один из флагов упал.",
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "thresholds"
           },
           "decimals": 0,
-          "mappings": [],
+          "mappings": [
+            {
+              "options": {
+                "0": {
+                  "color": "red",
+                  "text": "PROBLEM"
+                },
+                "1": {
+                  "color": "green",
+                  "text": "SYNCED"
+                }
+              },
+              "type": "value"
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -766,12 +782,8 @@
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 2
-              },
-              {
                 "color": "green",
-                "value": 3
+                "value": 1
               }
             ]
           }
@@ -780,16 +792,17 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
+        "w": 18,
         "x": 0,
         "y": 24
       },
-      "id": 9,
+      "id": 20,
       "options": {
         "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "auto",
         "orientation": "auto",
+        "percentChangeColorMode": "standard",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -797,6 +810,7 @@
           "fields": "",
           "values": false
         },
+        "showPercentChange": false,
         "textMode": "auto",
         "wideLayout": true
       },
@@ -808,218 +822,14 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "mysql_global_status_wsrep_cluster_size{job=\"mariadb\"}",
+          "expr": "mysql_up{job=\"mariadb\"} * mysql_global_status_wsrep_ready{job=\"mariadb\"} * (mysql_global_status_wsrep_local_state{job=\"mariadb\"} == bool 4) * mysql_global_status_wsrep_cluster_status{job=\"mariadb\"}",
           "instant": true,
           "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Galera Cluster Size",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 6,
-        "y": 24
-      },
-      "id": 10,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "mysql_global_status_wsrep_cluster_status{job=\"mariadb\"}",
-          "instant": true,
-          "legendFormat": "{{instance}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Galera Primary",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 12,
-        "y": 24
-      },
-      "id": 11,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "mysql_global_status_wsrep_local_state{job=\"mariadb\"} == bool 4",
-          "instant": true,
-          "legendFormat": "{{instance}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Galera Synced",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 18,
-        "y": 24
-      },
-      "id": 12,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "mysql_global_status_wsrep_ready{job=\"mariadb\"}",
-          "instant": true,
-          "legendFormat": "{{instance}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Galera Ready",
+      "title": "Galera Node State",
       "type": "stat"
     },
     {
@@ -1058,8 +868,8 @@
       "gridPos": {
         "h": 6,
         "w": 6,
-        "x": 0,
-        "y": 30
+        "x": 18,
+        "y": 24
       },
       "id": 13,
       "options": {
@@ -1092,7 +902,7 @@
           "refId": "A"
         }
       ],
-      "title": "Galera Healthy Nodes",
+      "title": "Galera Quorum",
       "type": "stat"
     },
     {
@@ -1101,7 +911,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 30
       },
       "id": 102,
       "title": "Host resources (macOS — node_exporter)",
@@ -1179,7 +989,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 37
+        "y": 31
       },
       "id": 14,
       "options": {
@@ -1276,7 +1086,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 37
+        "y": 31
       },
       "id": 15,
       "options": {
@@ -1360,7 +1170,7 @@
         "h": 6,
         "w": 6,
         "x": 0,
-        "y": 45
+        "y": 39
       },
       "id": 16,
       "options": {
@@ -1436,7 +1246,7 @@
         "h": 6,
         "w": 6,
         "x": 6,
-        "y": 45
+        "y": 39
       },
       "id": 17,
       "options": {
@@ -1502,7 +1312,7 @@
         "h": 6,
         "w": 6,
         "x": 12,
-        "y": 45
+        "y": 39
       },
       "id": 18,
       "options": {
@@ -1567,7 +1377,7 @@
         "h": 6,
         "w": 6,
         "x": 18,
-        "y": 45
+        "y": 39
       },
       "id": 19,
       "options": {
