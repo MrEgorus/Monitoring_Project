@@ -12,7 +12,7 @@ fi
 GRAFANA_URL="${GRAFANA_URL:-http://localhost:3000}"
 GRAFANA_USER="${GF_ADMIN_USER:-admin}"
 GRAFANA_PASS="${GF_SECURITY_ADMIN_PASSWORD:-admin}"
-SCENARIO="${1:-kuma}"
+SCENARIO="${1:-}"
 DOWN_PAUSE_SECONDS="${PAUSE_SECONDS:-30}"
 
 HEALTHY_EXPR='sum(mysql_up{job="mariadb"} * mysql_global_status_wsrep_ready{job="mariadb"} * (mysql_global_status_wsrep_local_state{job="mariadb"} == bool 4) * mysql_global_status_wsrep_cluster_status{job="mariadb"}) or vector(0)'
@@ -113,7 +113,43 @@ pause_for_view() {
   echo -e "\n"
 }
 
+usage() {
+  cat <<EOF
+Использование: $(basename "$0") <сценарий>
+
+Сценарии:
+  kuma                Отказ Uptime Kuma.
+                      Фаза 1: внезапный крах процесса (SIGKILL из namespace хоста VM) →
+                      контейнер сам поднимается по restart-policy (проверяется RestartCount).
+                      Фаза 2: docker pause → probe_success=0 («Все Плохо» в Grafana) →
+                      docker unpause → probe_success=1.
+  node1|node2|node3   Отказ одной ноды Galera: docker stop → mysql_up{instance}=0 и
+                      Healthy Nodes 3→2, при этом сервис жив за счёт failover HAProxy →
+                      docker start → возврат в кворум (Healthy Nodes=3).
+  cluster             Потеря кворума: docker stop всех трёх нод → Healthy Nodes=0
+                      («Все Плохо» по БД) → make deploy-app (recovery-ветка:
+                      wsrep-recover → выбор max seqno → bootstrap) → Healthy Nodes=3.
+
+Параметры через окружение:
+  PAUSE_SECONDS=30    Пауза после фиксации аварии — время посмотреть «Все Плохо» в Grafana.
+  GRAFANA_URL         Адрес Grafana (по умолчанию http://localhost:3000).
+  GF_SECURITY_ADMIN_PASSWORD
+                      Пароль admin для запросов к Grafana; берётся из .env проекта.
+
+Требования: стенд поднят (make deploy-all), на хосте есть docker, curl, jq.
+Состояние после сценариев: kuma и node* возвращают стенд в норму сами;
+cluster восстанавливает кластер вызовом make deploy-app.
+
+Пример: PAUSE_SECONDS=10 ./$(basename "$0") node2
+EOF
+}
+
 case "${SCENARIO}" in
+  ""|-h|--help|help)
+    usage
+    exit 0
+    ;;
+
   kuma)
     log_info "=== Сценарий: отказ Uptime Kuma (restart-policy + наблюдаемость аварии) ==="
     require_running uptime-kuma
@@ -178,7 +214,8 @@ case "${SCENARIO}" in
 
   *)
     log_err "Неизвестный сценарий: ${SCENARIO}"
-    echo "Использование: $0 {kuma|node1|node2|node3|cluster}"
+    echo "" >&2
+    usage >&2
     exit 1
     ;;
 esac
