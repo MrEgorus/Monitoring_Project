@@ -340,12 +340,35 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "exemplar": false,
-          "expr": "mysql_global_status_threads_connected",
+          "expr": "mysql_global_status_threads_connected{instance=\"mariadb-node1\"} or (mysql_up{instance=\"mariadb-node1\"} * 0)",
           "instant": true,
           "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "mysql_global_status_threads_connected{instance=\"mariadb-node2\"} or (mysql_up{instance=\"mariadb-node2\"} * 0)",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "mysql_global_status_threads_connected{instance=\"mariadb-node3\"} or (mysql_up{instance=\"mariadb-node3\"} * 0)",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "range": false,
+          "refId": "C"
         }
       ],
       "title": "MariaDB Connections",
@@ -752,7 +775,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Композит по ноде: mysqld up × wsrep_ready × Synced × Primary. SYNCED — нода полноценно в кластере; PROBLEM — один из флагов упал.",
+      "description": "Композит по ноде: mysqld up × wsrep_ready × Synced × Primary. SYNCED — нода полноценно в кластере; PROBLEM — один из флагов упал. Дополнение `or (mysql_up * 0)` гарантирует серию =0 (PROBLEM) даже когда нода недоступна и wsrep-метрики исчезают из scrape.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -822,11 +845,35 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "mysql_up{job=\"mariadb\"} * mysql_global_status_wsrep_ready{job=\"mariadb\"} * (mysql_global_status_wsrep_local_state{job=\"mariadb\"} == bool 4) * mysql_global_status_wsrep_cluster_status{job=\"mariadb\"}",
+          "expr": "(mysql_up{instance=\"mariadb-node1\"} * mysql_global_status_wsrep_ready{instance=\"mariadb-node1\"} * (mysql_global_status_wsrep_local_state{instance=\"mariadb-node1\"} == bool 4) * mysql_global_status_wsrep_cluster_status{instance=\"mariadb-node1\"}) or (mysql_up{instance=\"mariadb-node1\"} * 0)",
           "instant": true,
           "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(mysql_up{instance=\"mariadb-node2\"} * mysql_global_status_wsrep_ready{instance=\"mariadb-node2\"} * (mysql_global_status_wsrep_local_state{instance=\"mariadb-node2\"} == bool 4) * mysql_global_status_wsrep_cluster_status{instance=\"mariadb-node2\"}) or (mysql_up{instance=\"mariadb-node2\"} * 0)",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(mysql_up{instance=\"mariadb-node3\"} * mysql_global_status_wsrep_ready{instance=\"mariadb-node3\"} * (mysql_global_status_wsrep_local_state{instance=\"mariadb-node3\"} == bool 4) * mysql_global_status_wsrep_cluster_status{instance=\"mariadb-node3\"}) or (mysql_up{instance=\"mariadb-node3\"} * 0)",
+          "instant": true,
+          "legendFormat": "{{instance}}",
+          "range": false,
+          "refId": "C"
         }
       ],
       "title": "Galera Node State",
