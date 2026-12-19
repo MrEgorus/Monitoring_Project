@@ -1179,10 +1179,11 @@
     },
     {
       "datasource": {
+        "default": true,
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Текущая загрузка CPU хоста. Жёлтый от 70%, красный от 90%.",
+      "description": "Загрузка CPU хоста: 100 − idle, среднее по ядрам за 2m (Darwin node_exporter).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1215,14 +1216,12 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
+        "w": 12,
         "x": 0,
         "y": 39
       },
       "id": 16,
       "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
         "orientation": "auto",
         "reduceOptions": {
           "calcs": [
@@ -1232,8 +1231,7 @@
           "values": false
         },
         "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
+        "showThresholdMarkers": true
       },
       "pluginVersion": "11.2.0",
       "targets": [
@@ -1255,10 +1253,11 @@
     },
     {
       "datasource": {
+        "default": true,
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Доля занятой памяти хоста (active + wired + compressed). Жёлтый от 75%, красный от 90%.",
+      "description": "Память хоста (Darwin): used = active + wired + compressed; шкала левого спидометра ограничена всем объёмом RAM (16 GiB); правый — доля занятого в процентах.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1277,7 +1276,7 @@
               },
               {
                 "color": "yellow",
-                "value": 75
+                "value": 70
               },
               {
                 "color": "red",
@@ -1287,18 +1286,57 @@
           },
           "unit": "percent"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 17179869184
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 12884901888
+                    },
+                    {
+                      "color": "red",
+                      "value": 15461882266
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
-        "x": 6,
+        "w": 12,
+        "x": 12,
         "y": 39
       },
       "id": 17,
       "options": {
-        "minVizHeight": 75,
-        "minVizWidth": 75,
         "orientation": "auto",
         "reduceOptions": {
           "calcs": [
@@ -1308,11 +1346,22 @@
           "values": false
         },
         "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "auto"
+        "showThresholdMarkers": true
       },
       "pluginVersion": "11.2.0",
       "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "node_memory_active_bytes{instance=\"macos-host\"} + node_memory_wired_bytes{instance=\"macos-host\"} + node_memory_compressed_bytes{instance=\"macos-host\"}",
+          "instant": true,
+          "legendFormat": "used",
+          "range": false,
+          "refId": "A"
+        },
         {
           "datasource": {
             "type": "prometheus",
@@ -1321,144 +1370,13 @@
           "editorMode": "code",
           "expr": "(node_memory_active_bytes{instance=\"macos-host\"} + node_memory_wired_bytes{instance=\"macos-host\"} + node_memory_compressed_bytes{instance=\"macos-host\"}) / node_memory_total_bytes{instance=\"macos-host\"} * 100",
           "instant": true,
-          "legendFormat": "ram used",
+          "legendFormat": "used %",
           "range": false,
-          "refId": "A"
+          "refId": "B"
         }
       ],
-      "title": "Host RAM Used",
+      "title": "Host RAM Usage",
       "type": "gauge"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "Физический объём памяти хоста.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 1,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "unit": "bytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 12,
-        "y": 39
-      },
-      "id": 18,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "node_memory_total_bytes{instance=\"macos-host\"}",
-          "instant": true,
-          "legendFormat": "total",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Host RAM Total",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "Число логических ядер хоста по node_cpu_seconds_total{mode=\"idle\"}.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "decimals": 0,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 6,
-        "x": 18,
-        "y": 39
-      },
-      "id": 19,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.2.0",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "count(node_cpu_seconds_total{instance=\"macos-host\",mode=\"idle\"})",
-          "instant": true,
-          "legendFormat": "cores",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Host CPU Cores",
-      "type": "stat"
     }
   ],
   "refresh": "5s",
