@@ -430,7 +430,7 @@ func (m *MonitoringProjectDev) DeployAll(
 	}
 	report.WriteString(appOut + "\n\n")
 
-	time.Sleep(10 * time.Second)
+	//time.Sleep(5 * time.Second)
 	// 2. Стек мониторинга (Prometheus + Grafana + Exporters)
 	monOut, err := m.DeployMonitoring(ctx, source, socket, hostDir, cacheBust)
 	if err != nil {
@@ -456,9 +456,13 @@ fail=0
 
 echo "Валидация: цели Prometheus..."
 targets=$($CURL -sf http://prometheus:9090/api/v1/targets)
-total=$(printf '%s' "$targets" | jq '.data.activeTargets | length')
-up=$(printf '%s' "$targets" | jq '[.data.activeTargets[] | select(.health=="up")] | length')
-printf 'Prometheus: %s/%s целей up\n' "$up" "$total"
+total=$(printf '%s' "$targets" | jq '[.data.activeTargets[] | select(.labels.job!="node-exporter")] | length')
+up=$(printf '%s' "$targets" | jq '[.data.activeTargets[] | select(.labels.job!="node-exporter" and .health=="up")] | length')
+host_up=$(printf '%s' "$targets" | jq '[.data.activeTargets[] | select(.labels.job=="node-exporter" and .health=="up")] | length')
+printf 'Prometheus: %s/%s целей up (host node_exporter: %s)\n' "$up" "$total" "$host_up"
+if [ "$host_up" -eq 0 ]; then
+  echo "WARN: node_exporter хоста недоступен (включить: brew services start node_exporter) — панели Host resources будут пустые"
+fi
 if [ "$total" -eq 0 ] || [ "$up" != "$total" ]; then
   echo "FAIL: не все цели Prometheus up" >&2; fail=1
 fi
@@ -507,4 +511,87 @@ echo "Валидация пройдена: все системы в норме."
 
 	report.WriteString("Все компоненты успешно развернуты и сконфигурированы.")
 	return report.String(), nil
+}
+
+// Down останавливает оба слоя стека, сохраняя volumes (данные БД и Kuma)
+func (m *MonitoringProjectDev) Down(
+	ctx context.Context,
+	// +defaultPath="/"
+	source *dagger.Directory,
+	socket *dagger.Socket,
+	hostDir string,
+) (string, error) {
+	ctr, err := m.baseContainer(source, socket, hostDir, "")
+	if err != nil {
+		return "", err
+	}
+
+	script := `
+set -eu
+
+docker info >/dev/null
+
+printf 'Остановка стека мониторинга...\n'
+docker compose -f docker-compose.monitoring.yml down --remove-orphans
+
+printf 'Остановка слоя приложения...\n'
+docker compose -f docker-compose.app.yml down --remove-orphans
+
+printf 'Все контейнеры остановлены. Volumes сохранены:\n'
+docker volume ls --format '{{.Name}}' | grep -E '^(app_|monitoring_)' | sed 's/^/  /' || true
+`
+
+	ctr = ctr.WithExec([]string{"sh", "-c", script})
+
+	out, err := ctr.Stdout(ctx)
+	if err != nil {
+		return "", fmt.Errorf("ошибка при остановке стека: %w", err)
+	}
+	return fmt.Sprintf("Стек остановлен (данные сохранены):\n%s", out), nil
+}
+
+// Clean полностью очищает стенд: контейнеры, volumes (сброс данных) и сеть
+func (m *MonitoringProjectDev) Clean(
+	ctx context.Context,
+	// +defaultPath="/"
+	source *dagger.Directory,
+	socket *dagger.Socket,
+	hostDir string,
+	// Подтверждение удаления volumes и сети
+	// +optional
+	confirm bool,
+) (string, error) {
+	if !confirm {
+		return "", fmt.Errorf("clean удалит volumes (данные БД и Kuma) и сеть monitoring-net; для подтверждения передайте --confirm=true")
+	}
+
+	ctr, err := m.baseContainer(source, socket, hostDir, "")
+	if err != nil {
+		return "", err
+	}
+
+	script := `
+set -eu
+
+docker info >/dev/null
+
+printf 'Удаление стека мониторинга вместе с volumes...\n'
+docker compose -f docker-compose.monitoring.yml down -v --remove-orphans
+
+printf 'Удаление слоя приложения вместе с volumes...\n'
+docker compose -f docker-compose.app.yml down -v --remove-orphans
+
+printf 'Удаление сети monitoring-net...\n'
+docker network rm monitoring-net 2>/dev/null || true
+
+printf 'Инфраструктура полностью очищена.\n'
+`
+
+	ctr = ctr.WithExec([]string{"sh", "-c", script})
+
+	out, err := ctr.Stdout(ctx)
+	if err != nil {
+		return "", fmt.Errorf("ошибка при очистке инфраструктуры: %w", err)
+	}
+	return fmt.Sprintf("Выполнена полная очистка стенда:\n%s", out), nil
 }

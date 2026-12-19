@@ -16,10 +16,12 @@ type MonitoringProjectDev struct { // Monitoring_Project-dev (../../:0:0)
 	// field again.
 	refetchID bool
 
+	clean            *string
 	configureGrafana *string
 	deployAll        *string
 	deployApp        *string
 	deployMonitoring *string
+	down             *string
 	id               *ID
 }
 
@@ -30,6 +32,39 @@ func (r *MonitoringProjectDev) WithGraphQLQuery(q *querybuilder.Selection) *Moni
 		// must be reevaluated.
 		refetchID: true,
 	}
+}
+
+// MonitoringProjectDevCleanOpts contains options for MonitoringProjectDev.Clean
+type MonitoringProjectDevCleanOpts struct {
+	Source *Directory
+	// Подтверждение удаления volumes и сети
+	Confirm bool
+}
+
+// Clean полностью очищает стенд: контейнеры, volumes (сброс данных) и сеть
+func (r *MonitoringProjectDev) Clean(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevCleanOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.clean != nil {
+		return *r.clean, nil
+	}
+	q := r.query.Select("clean")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
+		}
+		// `confirm` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confirm) {
+			q = q.Arg("confirm", opts[i].Confirm)
+		}
+	}
+	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // MonitoringProjectDevConfigureGrafanaOpts contains options for MonitoringProjectDev.ConfigureGrafana
@@ -167,6 +202,33 @@ func (r *MonitoringProjectDev) DeployMonitoring(ctx context.Context, socket *Soc
 		// `cacheBust` optional argument
 		if !querybuilder.IsZeroValue(opts[i].CacheBust) {
 			q = q.Arg("cacheBust", opts[i].CacheBust)
+		}
+	}
+	q = q.Arg("socket", socket)
+	q = q.Arg("hostDir", hostDir)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// MonitoringProjectDevDownOpts contains options for MonitoringProjectDev.Down
+type MonitoringProjectDevDownOpts struct {
+	Source *Directory
+}
+
+// Down останавливает оба слоя стека, сохраняя volumes (данные БД и Kuma)
+func (r *MonitoringProjectDev) Down(ctx context.Context, socket *Socket, hostDir string, opts ...MonitoringProjectDevDownOpts) (string, error) {
+	assertNotNil("socket", socket)
+	if r.down != nil {
+		return *r.down, nil
+	}
+	q := r.query.Select("down")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
 		}
 	}
 	q = q.Arg("socket", socket)
