@@ -111,6 +111,7 @@
           "exemplar": false,
           "expr": "probe_success{job=\"blackbox-kuma-ping\"}",
           "instant": true,
+          "legendFormat": "uptime-kuma",
           "range": false,
           "refId": "A"
         }
@@ -186,6 +187,7 @@
           "exemplar": false,
           "expr": "probe_duration_seconds{job=\"blackbox-kuma-ping\"}",
           "instant": false,
+          "legendFormat": "uptime-kuma",
           "range": true,
           "refId": "A"
         }
@@ -270,6 +272,7 @@
           "exemplar": false,
           "expr": "mysql_up",
           "instant": true,
+          "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
         }
@@ -340,6 +343,7 @@
           "exemplar": false,
           "expr": "mysql_global_status_threads_connected",
           "instant": true,
+          "legendFormat": "{{instance}}",
           "range": false,
           "refId": "A"
         }
