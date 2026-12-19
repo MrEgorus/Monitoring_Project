@@ -1,6 +1,3 @@
-
-
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -72,6 +69,37 @@ require_running() {
   fi
 }
 
+# Внезапная смерть процесса. `docker kill` авто-рестарт НЕ вызывает: Docker
+# трактует остановку через API как намеренную (RestartCount не растёт).
+# `kill -9 1` изнутри контейнера тоже бесполезен: ядро игнорирует SIGKILL
+# для init PID-namespace. Поэтому SIGKILL шлём из namespace хоста VM —
+# это настоящий крах процесса, на который срабатывает restart-policy.
+crash_container() {
+  local name="$1" vm_pid
+  vm_pid="$(docker inspect -f '{{.State.Pid}}' "${name}")"
+  log_info "SIGKILL процессу ${name} (pid ${vm_pid} внутри VM) из namespace хоста"
+  docker run --rm --pid=host alpine sh -c "kill -9 ${vm_pid}"
+}
+
+wait_container_restarted() {
+  local name="$1" restarts_before="$2" max_attempts="$3" delay="$4"
+  local attempt=1 status restarts
+  log_info "Ожидание авто-перезапуска ${name} (RestartCount > ${restarts_before})..."
+  while [ "${attempt}" -le "${max_attempts}" ]; do
+    status="$(docker inspect -f '{{.State.Status}}' "${name}")"
+    restarts="$(docker inspect -f '{{.RestartCount}}' "${name}")"
+    if [ "${status}" = "running" ] && [ "${restarts}" -gt "${restarts_before}" ]; then
+      log_ok "${name} поднят restart-policy сам: RestartCount ${restarts_before} → ${restarts} (попытка ${attempt}/${max_attempts})"
+      return 0
+    fi
+    log_warn "Попытка ${attempt}/${max_attempts}: status=${status}, restarts=${restarts}. Пауза ${delay}с..."
+    sleep "${delay}"
+    attempt=$((attempt + 1))
+  done
+  log_err "Таймаут: ${name} не перезапустился автоматически за $((max_attempts * delay))с."
+  return 1
+}
+
 pause_for_view() {
   echo ""
   log_info "=================================================================="
@@ -87,16 +115,31 @@ pause_for_view() {
 
 case "${SCENARIO}" in
   kuma)
-    log_info "=== Сценарий: отказ Uptime Kuma (демо restart-policy) ==="
+    log_info "=== Сценарий: отказ Uptime Kuma (restart-policy + наблюдаемость аварии) ==="
     require_running uptime-kuma
     wait_metric "${KUMA_METRIC}" 1 15 2 "Kuma ЗДОРОВ (UP)"
-    log_info "Имитация краха: docker kill uptime-kuma"
-    docker kill uptime-kuma
-    wait_metric "${KUMA_METRIC}" 0 30 2 "Kuma DOWN (Все Плохо)"
+
+    # Фаза 1. Внезапный крах: контейнер должен подняться БЕЗ внешнего вмешательства.
+    # Метрику здесь не проверяем — простой ~1с короче интервала скрейпа blackbox (2s),
+    # Prometheus просто не успевает снять сэмпл. Доказательство — RestartCount.
+    restarts_before="$(docker inspect -f '{{.RestartCount}}' uptime-kuma)"
+    log_info "Фаза 1: внезапный крах процесса (RestartCount до аварии: ${restarts_before})"
+    crash_container uptime-kuma
+    wait_container_restarted uptime-kuma "${restarts_before}" 30 2
+    restarts_after="$(docker inspect -f '{{.RestartCount}}' uptime-kuma)"
+    log_ok "restart-policy (unless-stopped) вернула сервис сама: RestartCount ${restarts_before} → ${restarts_after}"
+    wait_metric "${KUMA_METRIC}" 1 30 2 "Kuma снова UP после краха"
+
+    # Фаза 2. Зависание процесса: авария длиннее интервала скрейпа, поэтому
+    # «Все Плохо» гарантированно видно и в Grafana, и в метриках.
+    log_info "Фаза 2: зависание процесса — docker pause uptime-kuma"
+    docker pause uptime-kuma
+    wait_metric "${KUMA_METRIC}" 0 20 2 "Kuma DOWN (Все Плохо)"
     pause_for_view
-    log_info "restart-policy (unless-stopped) сама поднимает контейнер..."
-    wait_metric "${KUMA_METRIC}" 1 60 2 "Kuma восстановлен (UP)"
-    log_ok "=== Chaos (kuma) завершён: авария и авто-восстановление подтверждены ==="
+    log_info "Снимаем заморозку: docker unpause uptime-kuma"
+    docker unpause uptime-kuma
+    wait_metric "${KUMA_METRIC}" 1 30 2 "Kuma восстановлен (UP)"
+    log_ok "=== Chaos (kuma) завершён: авто-восстановление после краха и авария в Grafana подтверждены ==="
     ;;
 
   node1|node2|node3)
