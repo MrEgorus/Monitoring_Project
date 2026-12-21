@@ -224,7 +224,7 @@ dagger call <команда> \
 
 | Сервис | URL | Учетные данные | Описание |
 | :--- | :--- | :--- | :--- |
-| **Grafana** | [http://localhost:3000](http://localhost:3000) | `admin` / `admin` | Главный дашборд здоровья и метрик |
+| **Grafana** | [http://localhost:3000](http://localhost:3000) | По дефолту: `admin` / `admin` | Главный дашборд здоровья и метрик |
 | **Uptime Kuma** | [http://localhost:3001](http://localhost:3001) | Создаются при первом входе | Панель мониторинга веб-сервисов |
 | **Prometheus** | [http://localhost:9090](http://localhost:9090) | Без авторизации | Сбор метрик, статус таргетов (`/targets`) |
 | **cAdvisor** | [http://localhost:8080](http://localhost:8080) | Без авторизации | Метрики контейнеров cgroups |
