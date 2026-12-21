@@ -383,7 +383,7 @@
         "y": 7
       },
       "id": 101,
-      "title": "Container resources (cAdvisor)",
+      "title": "Container resources",
       "type": "row"
     },
     {
@@ -563,7 +563,7 @@
           "refId": "A"
         }
       ],
-      "title": "RAM Usage per Container (Working Set)",
+      "title": "RAM Usage per Container",
       "type": "timeseries"
     },
     {
@@ -775,7 +775,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Композит по ноде: mysqld up × wsrep_ready × Synced × Primary. SYNCED — нода полноценно в кластере; PROBLEM — один из флагов упал. Дополнение `or (mysql_up * 0)` гарантирует серию =0 (PROBLEM) даже когда нода недоступна и wsrep-метрики исчезают из scrape.",
+      "description": "Композит по ноде: mysqld up × wsrep_ready × Synced × Primary. SYNCED — нода полноценно в кластере; PROBLEM — один из флагов упал.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -961,7 +961,7 @@
         "y": 30
       },
       "id": 102,
-      "title": "Host resources (macOS — node_exporter)",
+      "title": "Host resources",
       "type": "row"
     },
     {
@@ -1075,7 +1075,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Память хоста macOS. Used = active + wired + compressed (как в Activity Monitor); Total — физический объём.",
+      "description": "Память хоста macOS. Used = active + wired + compressed; Total — физический объём.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1257,7 +1257,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Память хоста (Darwin): used = active + wired + compressed; шкала левого спидометра ограничена всем объёмом RAM (16 GiB); правый — доля занятого в процентах.",
+      "description": "Память хоста (Darwin): used = active + wired + compressed; шкала левого показателя ограничена всем объёмом RAM (16 GiB); правый — доля занятого в процентах.",
       "fieldConfig": {
         "defaults": {
           "color": {
